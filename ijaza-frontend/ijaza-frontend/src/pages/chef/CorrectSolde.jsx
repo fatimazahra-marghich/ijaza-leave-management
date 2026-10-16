@@ -45,7 +45,7 @@ export default function CorrectSolde() {
           sData.forEach((s) => {
             const uObj = s.utilisateur_details || s.utilisateur;
             const uid = uObj?.id ?? s.utilisateur_id ?? (typeof s.utilisateur !== "object" ? s.utilisateur : null);
-            const nom = uObj?.nom_complet || s.utilisateur_nom || (uid ? `Agent #${uid}` : null);
+            const nom = uObj?.nom_complet || s.utilisateur_nom || (uid ? `Employé #${uid}` : null);
 
             if (uid && !mapUsers.has(String(uid))) {
               mapUsers.set(String(uid), { id: uid, nom_complet: nom });
@@ -74,7 +74,7 @@ export default function CorrectSolde() {
     };
   }, []);
 
-  // Recherche directe du Solde Annuel de l'agent sélectionné
+  // Recherche directe du Solde Annuel de l'employé sélectionné
   const soldeExistant = useMemo(() => {
     if (!agentId || soldes.length === 0) return null;
 
@@ -171,7 +171,7 @@ export default function CorrectSolde() {
             Régularisation Administrative
           </span>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#3c0038]">
-            Ajuster le solde d&apos;un agent
+            Ajuster le solde d&apos;un employé
           </h1>
         </header>
 
@@ -181,10 +181,10 @@ export default function CorrectSolde() {
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-5 rounded-2xl border border-[#00efff]/30 bg-white p-6 shadow-sm">
-            {/* Sélection de l'agent */}
+            {/* Sélection de l'employé */}
             <div>
               <label className="mb-2 block text-sm font-semibold text-[#3c0038]">
-                Sélectionnez l&apos;agent
+                Sélectionnez l&apos;employé
               </label>
               <select
                 value={agentId}
@@ -192,10 +192,10 @@ export default function CorrectSolde() {
                 required
                 className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-[#0097ff] bg-white cursor-pointer"
               >
-                <option value="">-- Choisir un agent du service --</option>
+                <option value="">-- Choisir un employé du service --</option>
                 {agents.map((a) => (
                   <option key={a.id} value={a.id}>
-                    {a.nom_complet || `${a.first_name || ""} ${a.last_name || ""}`.trim() || a.username || `Agent #${a.id}`}
+                    {a.nom_complet || `${a.first_name || ""} ${a.last_name || ""}`.trim() || a.username || `Employé #${a.id}`}
                   </option>
                 ))}
               </select>
@@ -261,7 +261,7 @@ export default function CorrectSolde() {
               </div>
             </div>
 
-            {/* Saisie du nouveau solde (Nombres entiers uniquement) */}
+            {/* Saisie du nouveau solde (NOMBRES ENTIERS UNIQUEMENT) */}
             <div>
               <label className="mb-2 block text-sm font-semibold text-[#3c0038]">
                 Nouveau solde (en jours entiers)

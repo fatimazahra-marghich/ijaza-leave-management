@@ -3,7 +3,7 @@ import React, { createContext, useContext, useState, useEffect } from "react";
 const translations = {
   fr: {
     // Roles
-    role_EMPLOYE: "Espace agent",
+    role_EMPLOYE: "Espace employé",
     role_CHEF_SERVICE: "Chef de service",
     role_RH: "Ressources humaines",
     role_ADMIN: "Administration",
@@ -21,13 +21,13 @@ const translations = {
     dashboardRh: "Tableau de bord RH",
     dashboardAdmin: "Tableau de bord Admin",
     newRequest: "Nouvelle demande",
-    history: "Historique",
+    history: "Mes demandes de congé",
     globalHistory: "Historique Global",
     requestsToValidate: "Demandes à valider",
     validationRequests: "Validation des demandes",
     teamPlanning: "Planning équipe",
     globalPlanning: "Planning global",
-    agentHistory: "Historique des agents",
+    agentHistory: "Historique des employés", // 👈 Modifié ici (ex: Historique des agents)
     balanceCorrection: "Régularisation solde",
     globalBalances: "Vue globale des soldes",
     reports: "Rapports statistiques",
@@ -60,7 +60,7 @@ const translations = {
     dashboardRh: "لوحة تحكم الموارد البشرية",
     dashboardAdmin: "لوحة تحكم الإدارة",
     newRequest: "طلب جديد",
-    history: "السجل",
+    history: "طلبات الإجازة الخاصة بي",
     globalHistory: "السجل العام",
     requestsToValidate: "طلبات للتحقق",
     validationRequests: "التحقق من الطلبات",
@@ -81,7 +81,7 @@ const translations = {
   },
   en: {
     // Roles
-    role_EMPLOYE: "Agent Space",
+    role_EMPLOYE: "Employee Space",
     role_CHEF_SERVICE: "Head of Department",
     role_RH: "Human Resources",
     role_ADMIN: "Administration",
@@ -99,13 +99,13 @@ const translations = {
     dashboardRh: "HR Dashboard",
     dashboardAdmin: "Admin Dashboard",
     newRequest: "New Request",
-    history: "History",
+    history: "My Leave Requests",
     globalHistory: "Global History",
     requestsToValidate: "Requests to Validate",
     validationRequests: "Request Validation",
     teamPlanning: "Team Schedule",
     globalPlanning: "Global Schedule",
-    agentHistory: "Agent History",
+    agentHistory: "Employee History", // 👈 Modifié ici
     balanceCorrection: "Balance Regularization",
     globalBalances: "Global Balances View",
     reports: "Statistical Reports",

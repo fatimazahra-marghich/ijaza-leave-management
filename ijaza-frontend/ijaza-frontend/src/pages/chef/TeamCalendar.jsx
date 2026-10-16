@@ -90,7 +90,6 @@ export default function TeamCalendar() {
     const typeCode = (d.type_conge_details?.code || d.type_conge_code || "").toUpperCase();
     const estMaladie = typeCode === "MALADIE" || d.type_conge_libelle?.toLowerCase().includes("maladie");
 
-    // Les congés maladie de courte durée sont validés automatiquement
     if (estMaladie && Number(d.nombre_jours) <= 4) {
       return "VALIDEE";
     }
@@ -102,13 +101,11 @@ export default function TeamCalendar() {
     const parAgent = {};
 
     const demandesFiltrees = demandes.filter((d) => {
-      // 1. Exclusion des demandes de 0 jour et des demandes ANNULÉES
       if (Number(d.nombre_jours) === 0) return false;
       if (d.statut === "ANNULEE" || d.statut === "ANNULE") return false;
 
       const statutReel = calculerStatutReel(d);
 
-      // 2. Filtres par Statuts séparés
       if (statutFiltre === "VALIDEE") {
         if (statutReel !== "VALIDEE" && statutReel !== "VALIDE") return false;
       } 
@@ -131,7 +128,6 @@ export default function TeamCalendar() {
         if (!estRefusee) return false;
       }
 
-      // 3. Filtre par type de congé
       if (typeFiltre !== "TOUS") {
         const typeId = d.type_conge?.id || d.type_conge;
         if (String(typeId) !== String(typeFiltre)) return false;
@@ -145,7 +141,7 @@ export default function TeamCalendar() {
       const nomAgent =
         d.utilisateur_details?.nom_complet ||
         d.utilisateur_nom ||
-        `Agent #${d.utilisateur}`;
+        `Employé #${d.utilisateur}`;
 
       if (!parAgent[key]) {
         parAgent[key] = {
@@ -157,7 +153,6 @@ export default function TeamCalendar() {
 
       const statutReel = calculerStatutReel(d);
       
-      // Affectation de la couleur selon le statut spécifique
       let codeCouleur = "VALIDEE";
       if (statutReel === "EN_ATTENTE_CHEF") {
         codeCouleur = "EN_ATTENTE_CHEF";
@@ -239,12 +234,13 @@ export default function TeamCalendar() {
                 <span className="text-xs font-bold">◀</span>
               </button>
 
+              {/* Remplacement du libellé "Aujourd'hui" par "Ce mois" */}
               <button
                 onClick={() => setCurseur(new Date())}
-                title="Aujourd'hui"
+                title="Revenir au mois courant"
                 className="rounded-lg px-3 py-1 text-xs font-bold text-[#3c0038] transition hover:bg-[#e7ffff] cursor-pointer"
               >
-                Aujourd&apos;hui
+                Ce mois
               </button>
 
               <button
@@ -266,7 +262,7 @@ export default function TeamCalendar() {
           </div>
         </header>
 
-        {/* Légende mise à jour avec distinction Chef et RH */}
+        {/* Légende */}
         <div className="flex flex-wrap items-center gap-4 rounded-xl border border-slate-200 bg-white p-3 text-xs font-semibold shadow-xs">
           <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Légende :</span>
           <span className="inline-flex items-center gap-1.5 text-slate-700">
@@ -299,7 +295,7 @@ export default function TeamCalendar() {
               type="text"
               value={rechercheAgent}
               onChange={(e) => setRechercheAgent(e.target.value)}
-              placeholder="Rechercher un agent..."
+              placeholder="Rechercher un employé..."
               className="w-full rounded-xl border border-slate-200 py-2 pl-9 pr-4 text-xs outline-none focus:border-[#0097ff]"
             />
           </div>
@@ -317,7 +313,6 @@ export default function TeamCalendar() {
             ))}
           </select>
 
-          {/* Options de Filtre du Statut mis à jour */}
           <select
             value={statutFiltre}
             onChange={(e) => setStatutFiltre(e.target.value)}
@@ -340,7 +335,7 @@ export default function TeamCalendar() {
               <thead>
                 <tr className="border-b border-[#00efff]/30 bg-[#e7ffff]/40">
                   <th className="sticky left-0 z-10 min-w-[180px] border-r border-[#00efff]/30 bg-[#e7ffff] px-4 py-3 font-bold text-[#3c0038]">
-                    Agent ({agentsFiltres.length})
+                    Employé ({agentsFiltres.length})
                   </th>
                   {jours.map((j) => {
                     const weekend = estWeekEnd(j);

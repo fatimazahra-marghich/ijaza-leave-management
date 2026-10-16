@@ -18,7 +18,7 @@ const I = {
   crayon: "M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z",
   corbeille: "M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6",
   loupe: "M11 19a8 8 0 100-16 8 8 0 000 16zM21 21l-4.3-4.3",
-  oeil: "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7zM12 15a3 3 0 100-6 3 3 0 000 6z",
+  oeil: "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7zM12 15a3 3 0 100-6 3 3 0 000 6z",
   info: "M12 16v-4M12 8h.01M12 22a10 10 0 100-20 10 10 0 000 20z",
   alerte: "M12 9v4M12 17h.01M10.3 3.9L2.4 18a2 2 0 001.7 3h15.8a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z",
   croix: "M18 6L6 18M6 6l12 12",
@@ -480,11 +480,7 @@ export default function StructureAdminPage() {
                             <p className="mb-2 text-xs font-bold uppercase tracking-wider text-neutral-400">
                               Employés directs de la division ({division.employesDirects.length})
                             </p>
-                            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                              {division.employesDirects.map((emp) => (
-                                <CarteEmploye key={emp.id} employe={emp} />
-                              ))}
-                            </div>
+                            <ListeEmployes employes={division.employesDirects} />
                           </div>
                         )}
 
@@ -558,11 +554,7 @@ export default function StructureAdminPage() {
                                     {service.employes.length === 0 ? (
                                       <p className="py-1 text-xs italic text-neutral-400">Aucun employé dans ce service.</p>
                                     ) : (
-                                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                                        {service.employes.map((emp) => (
-                                          <CarteEmploye key={emp.id} employe={emp} />
-                                        ))}
-                                      </div>
+                                      <ListeEmployes employes={service.employes} />
                                     )}
                                   </div>
                                 )}
@@ -823,6 +815,42 @@ export default function StructureAdminPage() {
         </div>
       )}
     </MainLayout>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Composant ListeEmployes avec limitation à 3 & icône '...'           */
+/* ------------------------------------------------------------------ */
+
+function ListeEmployes({ employes }) {
+  const [toutAfficher, setToutAfficher] = useState(false);
+
+  const visibles = toutAfficher ? employes : employes.slice(0, 3);
+  const reste = employes.length - 3;
+
+  return (
+    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+      {visibles.map((emp) => (
+        <CarteEmploye key={emp.id} employe={emp} />
+      ))}
+
+      {employes.length > 3 && (
+        <button
+          onClick={() => setToutAfficher(!toutAfficher)}
+          title={toutAfficher ? "Réduire la liste" : `Afficher les ${reste} autre(s) employé(s)`}
+          className="flex items-center justify-center gap-1.5 rounded-xl border border-dashed border-neutral-300 bg-neutral-50 px-3 py-2 text-xs font-bold text-[#3c0038] transition hover:border-[#0097ff] hover:bg-[#e7ffff] hover:text-[#0097ff]"
+        >
+          {toutAfficher ? (
+            <span>Masquer</span>
+          ) : (
+            <>
+              <span className="text-sm leading-none font-black">•••</span>
+              <span>+{reste}</span>
+            </>
+          )}
+        </button>
+      )}
+    </div>
   );
 }
 

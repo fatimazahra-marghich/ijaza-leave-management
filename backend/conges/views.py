@@ -1,4 +1,5 @@
 import traceback
+import unicodedata
 from datetime import datetime, date
 from rest_framework import viewsets, permissions, status
 from rest_framework.decorators import action
@@ -14,6 +15,17 @@ from .serializers import (
     CorrectionSoldeSerializer
 )
 from .utils import calculer_jours_ouvrables
+
+
+def nettoyer_chaine(texte):
+    """ Supprime les accents et nettoie la chaîne pour une comparaison infaillible """
+    if not texte:
+        return ""
+    texte_sans_accent = ''.join(
+        c for c in unicodedata.normalize('NFD', str(texte)) 
+        if unicodedata.category(c) != 'Mn'
+    )
+    return texte_sans_accent.lower().strip()
 
 
 # ⚙️ GESTION DES TYPES DE CONGÉS
@@ -76,7 +88,6 @@ class DemandeCongeViewSet(viewsets.ModelViewSet):
         code_service = str(getattr(service_user, 'code', '') or '').upper().strip()
 
         # Vérification si l'utilisateur est le CHEF RH GÉNÉRAL / ADMIN
-        # Un agent simple du service RH (role == 'EMPLOYE') N'EST PAS Chef RH Général
         est_chef_rh = (
             getattr(user, 'est_rh_general', False)
             or user.is_superuser
@@ -85,7 +96,7 @@ class DemandeCongeViewSet(viewsets.ModelViewSet):
             or (hasattr(user, 'service_dirige') and user.service_dirige and 'RH' in code_service)
         )
 
-        # 1. Chef RH Général & Administrateurs : Visibilité GLOBALE sur toutes les divisions/services
+        # 1. Chef RH Général & Administrateurs : Visibilité GLOBALE
         if est_chef_rh:
             return DemandeConge.objects.all().order_by('-created_at')
 
@@ -107,9 +118,6 @@ class DemandeCongeViewSet(viewsets.ModelViewSet):
         serializer = self.get_serializer(demandes, many=True)
         return Response(serializer.data)
 
-    # =========================================================================
-    # 📌 DÉBUT DE LA PARTIE MODIFIÉE : perform_create
-    # =========================================================================
     def perform_create(self, serializer):
         user = self.request.user
         role = str(getattr(user, 'role', '')).upper().strip()
@@ -119,20 +127,21 @@ class DemandeCongeViewSet(viewsets.ModelViewSet):
         date_fin = serializer.validated_data.get('date_fin')
         motif_saisi = serializer.validated_data.get('motif', '') or ''
         
-        code_type = str(getattr(type_conge, 'code', '') or '').upper().strip()
-        libelle_type = str(getattr(type_conge, 'libelle', '') or '').lower().strip()
+        # Nettoyage normalisé sans accents
+        libelle_sans_accent = nettoyer_chaine(getattr(type_conge, 'libelle', ''))
+        code_sans_accent = nettoyer_chaine(getattr(type_conge, 'code', ''))
+        type_id = getattr(type_conge, 'id', None)
 
-        # 1. Calcul automatique du nombre de jours réels
+        # 1. Calcul des jours
         nb_jours_reels = calculer_jours_ouvrables(date_debut, date_fin, type_conge=type_conge)
         
-        # 2. Règle spéciale Congé Maladie & Contre-visite
-        est_maladie = 'MALADIE' in code_type or ('maladie' in libelle_type and 'exceptionnel' not in libelle_type)
+        # 2. Détection robuste par ID, Libellé ou Code
+        est_maladie = type_id == 4 or 'maladie' in libelle_sans_accent or 'maladie' in code_sans_accent
+        est_maternite = type_id == 5 or 'maternite' in libelle_sans_accent or 'maternite' in code_sans_accent
+        est_paternite = type_id == 6 or 'paternite' in libelle_sans_accent or 'naissance' in libelle_sans_accent or 'paternite' in code_sans_accent
+        est_pelerinage = type_id == 2 or 'pelerinage' in libelle_sans_accent or 'hajj' in libelle_sans_accent or 'hajj' in code_sans_accent
 
-        # ---------------------------------------------------------------------
-        # 🔍 MODIFICATION 1 : Détection robuste du service de l'utilisateur
-        # Vérifie tous les attributs possibles (service, service_details, service_nom)
-        # pour éviter qu'un utilisateur soit considéré à tort comme hors-service.
-        # ---------------------------------------------------------------------
+        # Service de l'utilisateur
         service_obj = getattr(user, 'service', None)
         service_details_obj = getattr(user, 'service_details', None)
         code_service = str(
@@ -143,9 +152,6 @@ class DemandeCongeViewSet(viewsets.ModelViewSet):
 
         est_du_service_rh = ('RH' in code_service or 'RESSOURCES' in code_service or 'RH' in role)
 
-        # ---------------------------------------------------------------------
-        # 🔍 MODIFICATION 2 : Distinction nette entre Chef RH et Chef Standard
-        # ---------------------------------------------------------------------
         est_chef_rh = (
             getattr(user, 'est_rh_general', False)
             or user.is_superuser
@@ -155,36 +161,34 @@ class DemandeCongeViewSet(viewsets.ModelViewSet):
 
         est_chef_normal = role in ['CHEF_SERVICE', 'CHEF'] and not est_chef_rh
 
-        if est_maladie:
-          if nb_jours_reels > 4:
-        # Maladie > 4j : reste en attente de la contre-visite
-            statut_depart = 'EN_ATTENTE_SANTE'
-            tag_contre_visite = "[CONTRE-VISITE MÉDICALE REQUISE]"
-            if tag_contre_visite not in motif_saisi:
-                motif_saisi = f"{motif_saisi} {tag_contre_visite}".strip()
-          else:
-        # Maladie <= 4j : validée d'office
+        # 3. Affectation du statut initial
+        # A. Congés civils / statutaires -> VALIDATION AUTOMATIQUE
+        if est_maternite or est_paternite or est_pelerinage:
             statut_depart = 'VALIDEE'
 
-        # ---------------------------------------------------------------------
-        # 🔍 MODIFICATION 3 : Routage dynamique corrigé selon le rôle exact
-        # - Agent standard non-RH -> Va en 'EN_ATTENTE_CHEF'
-        # - Chef de service non-RH OU Agent RH -> Va en 'EN_ATTENTE_RH'
-        # - Chef RH Général -> Directement 'VALIDEE'
-        # ---------------------------------------------------------------------
-        # A. Chef RH Général / Admin : Validée d'emblée
+        # B. Congé Maladie
+        elif est_maladie:
+            if nb_jours_reels > 4:
+                statut_depart = 'EN_ATTENTE_SANTE'
+                tag_contre_visite = "[CONTRE-VISITE MÉDICALE REQUISE]"
+                if tag_contre_visite not in motif_saisi:
+                    motif_saisi = f"{motif_saisi} {tag_contre_visite}".strip()
+            else:
+                statut_depart = 'VALIDEE'
+
+        # C. Chef RH / Admin
         elif est_chef_rh:
             statut_depart = 'VALIDEE'
 
-        # B. Chef de Service Non-RH OU Agent travaillant au RH : Va directement au RH Général
+        # D. Chef de service
         elif est_chef_normal or est_du_service_rh:
             statut_depart = 'EN_ATTENTE_RH'
 
-        # C. Agent Standard Hors RH : Passe obligatoirement par son Chef de Service (N1)
+        # E. Agent standard
         else:
             statut_depart = 'EN_ATTENTE_CHEF'
 
-        # 4. Enregistrement de la demande
+        # 4. Sauvegarde
         demande = serializer.save(
             utilisateur=user,
             nombre_jours=nb_jours_reels,
@@ -192,8 +196,12 @@ class DemandeCongeViewSet(viewsets.ModelViewSet):
             motif=motif_saisi
         )
 
-        # 5. Déduction du solde uniquement pour les demandes validées d'office
-        est_annuel = 'ANNUEL' in code_type or 'ADMINISTRATIF' in code_type or 'annuel' in libelle_type or 'administratif' in libelle_type
+        # 5. Drapeaux & Soldes
+        if est_pelerinage and hasattr(user, 'pelerinage_utilise'):
+            user.pelerinage_utilise = True
+            user.save()
+
+        est_annuel = type_id == 1 or 'annuel' in libelle_sans_accent or 'administratif' in libelle_sans_accent
         if statut_depart == 'VALIDEE' and est_annuel:
             annee_actuelle = date_debut.year
             solde, _ = SoldeConge.objects.get_or_create(
@@ -203,9 +211,6 @@ class DemandeCongeViewSet(viewsets.ModelViewSet):
             )
             solde.jours_consommes = float(solde.jours_consommes) + float(nb_jours_reels)
             solde.save()
-    # =========================================================================
-    # 📌 FIN DE LA PARTIE MODIFIÉE
-    # =========================================================================
 
     @action(detail=True, methods=['post', 'patch', 'put'])
     def valider(self, request, pk=None):
@@ -237,14 +242,15 @@ class DemandeCongeViewSet(viewsets.ModelViewSet):
                 )
                 return Response({'status': 'Validation N1 effectuée. Transmise au RH.'}, status=status.HTTP_200_OK)
 
-            # CAS 2 : Validation Finale N2 réservée exclusivement au Chef RH Général (ou Admin)
+            # CAS 2 : Validation Finale N2
             elif demande.statut in ['EN_ATTENTE_RH', 'EN_ATTENTE_SANTE'] and est_chef_rh:
                 demande.statut = 'VALIDEE'
 
-                code_type = str(getattr(demande.type_conge, 'code', '') or '').upper().strip()
-                libelle_type = str(getattr(demande.type_conge, 'libelle', '') or '').lower().strip()
+                libelle_clean = nettoyer_chaine(getattr(demande.type_conge, 'libelle', ''))
+                code_clean = nettoyer_chaine(getattr(demande.type_conge, 'code', ''))
+                type_id = getattr(demande.type_conge, 'id', None)
 
-                if 'ANNUEL' in code_type or 'ADMINISTRATIF' in code_type or 'annuel' in libelle_type or 'administratif' in libelle_type:
+                if type_id == 1 or 'annuel' in libelle_clean or 'administratif' in libelle_clean:
                     annee_actuelle = demande.date_debut.year if demande.date_debut else datetime.now().year
                     solde, _ = SoldeConge.objects.get_or_create(
                         utilisateur=demande.utilisateur,
@@ -254,7 +260,7 @@ class DemandeCongeViewSet(viewsets.ModelViewSet):
                     solde.jours_consommes = float(solde.jours_consommes) + float(demande.nombre_jours)
                     solde.save()
 
-                elif 'HAJJ' in code_type or 'PELERINAGE' in code_type or 'pelerinage' in libelle_type or 'hajj' in libelle_type:
+                elif type_id == 2 or 'pelerinage' in libelle_clean or 'hajj' in libelle_clean:
                     agent = demande.utilisateur
                     if hasattr(agent, 'pelerinage_utilise'):
                         agent.pelerinage_utilise = True
@@ -319,7 +325,6 @@ class DemandeCongeViewSet(viewsets.ModelViewSet):
 
     @action(detail=True, methods=['post', 'patch', 'put'])
     def annuler(self, request, pk=None):
-        """Permet l'annulation par l'employé, le chef ou le RH Général."""
         try:
             demande = self.get_object()
             user = request.user
@@ -356,17 +361,17 @@ class DemandeCongeViewSet(viewsets.ModelViewSet):
             if est_proprietaire and not est_chef_du_demandeur and not est_chef_rh and statut_valide and demande.date_debut <= date.today():
                 return Response({'error': 'Impossible d\'annuler un congé déjà commencé ou passé.'}, status=status.HTTP_400_BAD_REQUEST)
 
-            code_type = str(getattr(demande.type_conge, 'code', '') or '').upper().strip()
-            libelle_type = str(getattr(demande.type_conge, 'libelle', '') or '').lower().strip()
+            libelle_clean = nettoyer_chaine(getattr(demande.type_conge, 'libelle', ''))
+            type_id = getattr(demande.type_conge, 'id', None)
 
-            if statut_valide and ('ANNUEL' in code_type or 'ADMINISTRATIF' in code_type or 'annuel' in libelle_type or 'administratif' in libelle_type):
+            if statut_valide and (type_id == 1 or 'annuel' in libelle_clean or 'administratif' in libelle_clean):
                 annee_actuelle = demande.date_debut.year
                 solde = SoldeConge.objects.filter(utilisateur=demande.utilisateur, annee=annee_actuelle).first()
                 if solde:
                     solde.jours_consommes = max(0.0, float(solde.jours_consommes) - float(demande.nombre_jours))
                     solde.save()
 
-            if statut_valide and ('HAJJ' in code_type or 'PELERINAGE' in code_type or 'pelerinage' in libelle_type or 'hajj' in libelle_type):
+            if statut_valide and (type_id == 2 or 'pelerinage' in libelle_clean or 'hajj' in libelle_clean):
                 agent = demande.utilisateur
                 if hasattr(agent, 'pelerinage_utilise'):
                     agent.pelerinage_utilise = False

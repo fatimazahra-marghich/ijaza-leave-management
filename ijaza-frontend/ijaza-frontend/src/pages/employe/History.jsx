@@ -129,26 +129,26 @@ export default function History() {
           <table className="w-full border-collapse text-left text-sm">
             <thead>
               <tr className="border-b border-[#00efff]/30 bg-[#e7ffff]/40 text-[11px] font-extrabold uppercase tracking-wider text-[#0097ff]">
-                <th className="px-6 py-4">Réf &amp; Type</th>
-                <th className="px-6 py-4">Période</th>
-                <th className="px-6 py-4">Durée</th>
-                <th className="px-6 py-4">Justificatif</th>
-                <th className="px-6 py-4">Statut</th>
-                <th className="px-6 py-4 text-right">Actions</th>
+                <th className="px-5 py-3.5">Réf &amp; Type</th>
+                <th className="px-5 py-3.5">Période</th>
+                <th className="px-5 py-3.5">Durée</th>
+                <th className="px-5 py-3.5">Justificatif</th>
+                <th className="px-5 py-3.5">Statut</th>
+                <th className="px-5 py-3.5 text-center w-28">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#00efff]/20 font-medium">
               {chargement ? (
                 [0, 1, 2].map((i) => (
                   <tr key={i}>
-                    <td colSpan={6} className="px-6 py-5">
+                    <td colSpan={6} className="px-5 py-4">
                       <div className="h-4 w-2/3 animate-pulse rounded bg-[#e7ffff]" />
                     </td>
                   </tr>
                 ))
               ) : erreur ? (
                 <tr>
-                  <td colSpan={6} className="px-6 py-8 text-center">
+                  <td colSpan={6} className="px-5 py-6 text-center">
                     <span className="inline-flex items-center gap-2 text-sm font-semibold text-rose-600">
                       <Icone d={I.alerte} className="h-4 w-4" />
                       {erreur}
@@ -157,11 +157,11 @@ export default function History() {
                 </tr>
               ) : demandesFiltrees.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-6 py-12 text-center">
-                    <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-[#e7ffff] text-[#0097ff]">
+                  <td colSpan={6} className="px-5 py-10 text-center">
+                    <span className="mx-auto grid h-10 w-10 place-items-center rounded-full bg-[#e7ffff] text-[#0097ff]">
                       <Icone d={I.calendrier} className="h-5 w-5" />
                     </span>
-                    <p className="mt-4 text-sm text-slate-500">
+                    <p className="mt-3 text-sm text-slate-500">
                       {filtre === "TOUT"
                         ? "Aucune demande enregistrée dans votre historique."
                         : "Aucune demande ne correspond à ce filtre."}
@@ -180,7 +180,7 @@ export default function History() {
                       key={d.id}
                       className="transition-colors hover:bg-[#e7ffff]/40"
                     >
-                      <td className="px-6 py-4">
+                      <td className="px-5 py-3.5">
                         <p className="font-bold text-[#3c0038]">{libelleAffiche}</p>
                         <p className="mt-0.5 font-mono text-[10px] text-slate-400">
                           REF #{d.id}
@@ -192,44 +192,55 @@ export default function History() {
                           </p>
                         )}
                       </td>
-                      <td className="px-6 py-4 text-xs text-slate-600">
+                      <td className="px-5 py-3.5 text-xs text-slate-600">
                         Du{" "}
                         <span className="font-semibold text-[#3c0038]">{d.date_debut}</span>{" "}
                         au <span className="font-semibold text-[#3c0038]">{d.date_fin}</span>
                       </td>
-                      <td className="px-6 py-4">
-                        <span className="inline-flex items-center rounded-lg bg-[#e7ffff] px-2.5 py-1 text-xs font-bold text-[#93003f]">
-                          {d.nombre_jours} jour{d.nombre_jours > 1 ? "s" : ""}
+                      <td className="px-5 py-3.5">
+                        <span className="inline-flex items-center rounded-lg bg-[#e7ffff] px-2 py-0.5 text-xs font-bold text-[#93003f]">
+                          {d.nombre_jours} j
                         </span>
                       </td>
-                      <td className="px-6 py-4">
+                      <td className="px-5 py-3.5">
                         {d.piece_jointe ? (
                           <a
                             href={d.piece_jointe}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0097ff] hover:underline"
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-[#0097ff] hover:underline"
                           >
-                            <Icone d={I.document} className="h-4 w-4" />
+                            <Icone d={I.document} className="h-3.5 w-3.5" />
                             Consulter
                           </a>
                         ) : (
                           <span className="text-xs text-slate-300">—</span>
                         )}
                       </td>
-                      <td className="px-6 py-4">
+                      <td className="px-5 py-3.5">
                         <StatutBadge statut={d.statut} />
                       </td>
-                      <td className="px-6 py-4 text-right">
-                        {peutEtreAnnulee && (
+                      <td className="px-5 py-3.5 text-center">
+                        {peutEtreAnnulee ? (
                           <button
                             type="button"
                             onClick={() => annulerDemande(d.id)}
                             disabled={actionEnCours === d.id}
-                            className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-100 disabled:opacity-50"
+                            title="Annuler cette demande"
+                            className="inline-flex items-center gap-1 rounded-md border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-bold text-rose-700 transition-colors hover:bg-rose-100 disabled:opacity-50"
                           >
-                            {actionEnCours === d.id ? "Annulation..." : "Annuler"}
+                            {actionEnCours === d.id ? (
+                              "..."
+                            ) : (
+                              <>
+                                <span className="text-xs">✕</span> Annuler
+                              </>
+                            )}
                           </button>
+                        ) : (
+                          <span className="inline-block rounded bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-400 select-none">
+                            Non disponible
+                          </span>
                         )}
                       </td>
                     </tr>

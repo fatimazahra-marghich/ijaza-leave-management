@@ -229,7 +229,7 @@ export default function DashboardEmploye() {
                 to="/employe/historique"
                 className="inline-flex items-center gap-1 text-xs font-bold text-[#0097ff] hover:underline"
               >
-                Voir tout l'historique
+                Voir toutes les demandes de congé
                 <Icone d={I.fleche} className="h-3.5 w-3.5" />
               </Link>
             </div>

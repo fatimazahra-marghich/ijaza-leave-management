@@ -58,10 +58,6 @@ export default function NewRequest() {
       .catch((err) => console.warn("Erreur /jours-feries/ :", err.response?.status));
   }, []);
 
-  function update(champ, valeur) {
-    setForm((f) => ({ ...f, [champ]: valeur }));
-  }
-
   const selectedTypeObj = types.find((t) => String(t.id) === String(form.type_conge));
 
   const codeType = String(selectedTypeObj?.code || "").toUpperCase().trim();
@@ -81,9 +77,56 @@ export default function NewRequest() {
   const estPaternite = codeType.includes("PATERNITE") || libelleType.includes("paternite");
   const estMaternite = codeType.includes("MATERNITE") || libelleType.includes("maternite");
 
+  // Fonction utilitaire pour calculer la date de fin automatique
+  const calculerDateFinAuto = (dateDebutStr, typeObj) => {
+    if (!dateDebutStr) return "";
+
+    const cType = String(typeObj?.code || "").toUpperCase().trim();
+    const lType = String(typeObj?.libelle || typeObj?.nom || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+
+    const isMat = cType.includes("MATERNITE") || lType.includes("maternite");
+    const isPat = cType.includes("PATERNITE") || lType.includes("paternite");
+    const isPel = String(typeObj?.id) === "2" || cType.includes("HAJJ") || cType.includes("PELERINAGE") || lType.includes("pelerinage") || lType.includes("hajj");
+
+    let joursAAjouter = 0;
+    if (isMat) joursAAjouter = 97; // 98 jours inclus
+    else if (isPat) joursAAjouter = 14; // 15 jours inclus
+    else if (isPel) joursAAjouter = 59; // 60 jours inclus
+
+    if (joursAAjouter > 0) {
+      const [y, m, d] = dateDebutStr.split("-").map(Number);
+      const dateCalc = new Date(y, m - 1, d);
+      dateCalc.setDate(dateCalc.getDate() + joursAAjouter);
+
+      const yyyy = dateCalc.getFullYear();
+      const mm = String(dateCalc.getMonth() + 1).padStart(2, "0");
+      const dd = String(dateCalc.getDate()).padStart(2, "0");
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
+    return form.date_fin;
+  };
+
+  function update(champ, valeur) {
+    setForm((f) => {
+      const nouveauForm = { ...f, [champ]: valeur };
+
+      // Si changement de date_debut ou de type_conge, on calcule automatiquement la date_fin
+      if (champ === "date_debut") {
+        nouveauForm.date_fin = calculerDateFinAuto(valeur, selectedTypeObj);
+      } else if (champ === "type_conge") {
+        const typeObj = types.find((t) => String(t.id) === String(valeur));
+        if (f.date_debut) {
+          nouveauForm.date_fin = calculerDateFinAuto(f.date_debut, typeObj);
+        }
+      }
+
+      return nouveauForm;
+    });
+  }
+
   // Vérification stricte de l'historique Hajj (Validé ou En Attente)
   const demandeHajjValideOuEnAttente = Array.isArray(demandesExistantes) && demandesExistantes.find((d) => {
-    // 1. Extraire l'ID du type, le code et le libellé
     const typeId = String(
       d.type_conge_details?.id || 
       d.type_conge?.id || 
@@ -107,10 +150,8 @@ export default function NewRequest() {
       ""
     ).toLowerCase();
 
-    // Nettoyer les accents (ex: "pèlerinage" -> "pelerinage")
     const libD = libelleBrut.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
-    // 2. Détecter si c'est une demande de Pèlerinage (par ID: 2, Code ou Libellé)
     const estHajj = 
       typeId === "2" ||
       codeD.includes("HAJJ") || 
@@ -120,7 +161,6 @@ export default function NewRequest() {
 
     if (!estHajj) return false;
 
-    // 3. Vérifier le statut : Ignorer seulement si Refusé ou Annulé
     const statutClean = String(d.statut || "")
       .toUpperCase()
       .normalize("NFD")
@@ -132,7 +172,6 @@ export default function NewRequest() {
       statutClean.includes("REJECT") || 
       statutClean.includes("CANCEL");
 
-    // Si elle n'est PAS refusée/annulée (donc "VALIDEE", "EN_ATTENTE_RH", "EN_ATTENTE_CHEF", etc.), on la bloque
     return !estInvalide;
   });
 
@@ -245,7 +284,6 @@ export default function NewRequest() {
       return;
     }
 
-    // Contrôle spécifique pour le Pèlerinage
     if (estPelerinage) {
       if (userStored?.pelerinage_utilise) {
         setErreur("Vous avez déjà bénéficié d'un congé de pèlerinage au cours de votre carrière.");

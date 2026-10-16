@@ -12,7 +12,7 @@ function nomComplet(d) {
       `${u.first_name || u.prenom || ""} ${u.last_name || u.nom || ""}`.trim()
     );
   }
-  return d.utilisateur_nom || `Agent #${d.utilisateur}`;
+  return d.utilisateur_nom || `Employé #${d.utilisateur}`;
 }
 
 export default function PendingRequests() {
@@ -163,7 +163,7 @@ export default function PendingRequests() {
           <div className="flex items-center justify-between rounded-2xl border border-[#00efff]/30 bg-white p-5 shadow-sm">
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                Agents concernés
+                Employés concernés
               </p>
               <p className="mt-1 text-2xl font-extrabold text-[#3c0038]">
                 {stats.agentsUniques}
@@ -199,7 +199,7 @@ export default function PendingRequests() {
               type="text"
               value={recherche}
               onChange={(e) => setRecherche(e.target.value)}
-              placeholder="Rechercher un agent par son nom..."
+              placeholder="Rechercher un employé par son nom..."
               className="w-full rounded-xl border border-slate-200 py-2.5 pl-9 pr-4 text-sm outline-none transition focus:border-[#0097ff] focus:ring-2 focus:ring-[#00efff]/40"
             />
           </div>
@@ -248,7 +248,7 @@ export default function PendingRequests() {
                       className="flex min-w-0 flex-1 items-center gap-4 group"
                     >
                       <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-[#e7ffff] font-bold text-[#93003f] transition group-hover:bg-[#0097ff] group-hover:text-white">
-                        {nom[0] ? nom[0].toUpperCase() : "A"}
+                        {nom[0] ? nom[0].toUpperCase() : "E"}
                       </div>
                       <div className="truncate">
                         <p className="truncate font-semibold text-[#3c0038] transition group-hover:text-[#0097ff]">
@@ -282,7 +282,7 @@ export default function PendingRequests() {
                       <div className="flex items-center gap-2">
                         <Link
                           to={`/chef/agents/${idUtilisateur}/historique`}
-                          title="Historique de l'agent"
+                          title="Historique de l'employé"
                           className="inline-flex items-center justify-center rounded-xl border border-[#00efff]/40 bg-[#e7ffff] p-2.5 text-[#0097ff] transition hover:bg-[#0097ff] hover:text-white"
                         >
                           <svg
@@ -347,7 +347,7 @@ export default function PendingRequests() {
                 Refuser la demande #{demandeRefus.id}
               </h3>
               <p className="mt-1 text-xs text-slate-500">
-                Veuillez spécifier le motif du refus pour l'agent{" "}
+                Veuillez spécifier le motif du refus pour l'employé{" "}
                 <span className="font-semibold text-slate-700">
                   {nomComplet(demandeRefus)}
                 </span>

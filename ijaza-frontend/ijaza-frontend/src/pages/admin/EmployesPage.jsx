@@ -211,7 +211,6 @@ export default function EmployesPage() {
       }
     }
 
-    // Validation de la complexité du mot de passe
     if (!empEnEdition && !form.password) {
       erreurs.password = "Le mot de passe est obligatoire pour la création.";
     } else if (form.password) {
@@ -336,11 +335,11 @@ export default function EmployesPage() {
 
   const stats = useMemo(() => {
     const total = utilisateurs.length;
-    const actifs = utilisateurs.filter((e) => e.is_active).length;
-    const congesTotal = utilisateurs.reduce((acc, e) => acc + (parseInt(e.solde_conge ?? e.solde_actuel, 10) || 0), 0);
+    const nbDivisions = divisions.length;
+    const nbServices = services.length;
 
-    return { total, actifs, congesTotal };
-  }, [utilisateurs]);
+    return { total, nbDivisions, nbServices };
+  }, [utilisateurs, divisions, services]);
 
   const champ = "w-full rounded-xl border border-neutral-200 bg-white px-4 py-2.5 text-sm text-neutral-800 outline-none transition focus:border-[#0097ff] focus:ring-4 focus:ring-[#0097ff]/10";
   const labelCls = "mb-1.5 block text-xs font-semibold text-[#3c0038]";
@@ -376,7 +375,7 @@ export default function EmployesPage() {
             </button>
           </div>
 
-          {/* Stats */}
+          {/* Stats : Total employés / Nombre de divisions / Nombre de services */}
           <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <div className="rounded-2xl border border-white/70 bg-white/80 p-5 shadow-sm backdrop-blur">
               <div className="flex items-center justify-between">
@@ -393,11 +392,11 @@ export default function EmployesPage() {
             <div className="rounded-2xl border border-white/70 bg-white/80 p-5 shadow-sm backdrop-blur">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-neutral-500">Employés actifs</p>
-                  <p className="mt-1 text-3xl font-bold text-[#0097ff]">{stats.actifs}</p>
+                  <p className="text-sm text-neutral-500">Nombre de divisions</p>
+                  <p className="mt-1 text-3xl font-bold text-[#0097ff]">{stats.nbDivisions}</p>
                 </div>
                 <div className="grid h-11 w-11 place-items-center rounded-xl bg-[#0097ff]/10 text-[#0097ff]">
-                  <Icone d={I.personne} className="h-5 w-5" />
+                  <Icone d={I.batiment} className="h-5 w-5" />
                 </div>
               </div>
             </div>
@@ -405,11 +404,11 @@ export default function EmployesPage() {
             <div className="rounded-2xl border border-white/70 bg-white/80 p-5 shadow-sm backdrop-blur">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-neutral-500">Solde congés total</p>
-                  <p className="mt-1 text-3xl font-bold text-[#93003f]">{stats.congesTotal} jrs</p>
+                  <p className="text-sm text-neutral-500">Nombre de services</p>
+                  <p className="mt-1 text-3xl font-bold text-[#93003f]">{stats.nbServices}</p>
                 </div>
                 <div className="grid h-11 w-11 place-items-center rounded-xl bg-[#93003f]/10 text-[#93003f]">
-                  <Icone d={I.calendrier} className="h-5 w-5" />
+                  <Icone d={I.batiment} className="h-5 w-5" />
                 </div>
               </div>
             </div>
@@ -464,30 +463,29 @@ export default function EmployesPage() {
             </div>
           </div>
 
-          {/* Table */}
+          {/* Table (Sans la colonne Statut) */}
           <div className="overflow-hidden rounded-2xl border border-white/70 bg-white/90 shadow-sm">
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[900px]">
+              <table className="w-full min-w-[800px]">
                 <thead className="border-b border-neutral-100 bg-neutral-50/80">
                   <tr>
                     <th className="px-5 py-4 text-left text-xs font-bold uppercase tracking-wide text-neutral-500">Employé / Identifiant</th>
                     <th className="px-5 py-4 text-left text-xs font-bold uppercase tracking-wide text-neutral-500">Rôle</th>
                     <th className="px-5 py-4 text-left text-xs font-bold uppercase tracking-wide text-neutral-500">Division & Service</th>
                     <th className="px-5 py-4 text-left text-xs font-bold uppercase tracking-wide text-neutral-500">Solde congé</th>
-                    <th className="px-5 py-4 text-left text-xs font-bold uppercase tracking-wide text-neutral-500">Statut</th>
                     <th className="px-5 py-4 text-right text-xs font-bold uppercase tracking-wide text-neutral-500">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-neutral-100">
                   {chargement ? (
                     <tr>
-                      <td colSpan="6" className="px-5 py-12 text-center text-sm text-neutral-500">
+                      <td colSpan="5" className="px-5 py-12 text-center text-sm text-neutral-500">
                         Chargement des utilisateurs...
                       </td>
                     </tr>
                   ) : employesFiltres.length === 0 ? (
                     <tr>
-                      <td colSpan="6" className="px-5 py-12 text-center text-sm text-neutral-500">
+                      <td colSpan="5" className="px-5 py-12 text-center text-sm text-neutral-500">
                         Aucun utilisateur trouvé.
                       </td>
                     </tr>
@@ -529,12 +527,6 @@ export default function EmployesPage() {
                           </td>
                           <td className="px-5 py-4 text-sm font-semibold text-neutral-700">
                             {parseInt(emp.solde_conge ?? emp.solde_actuel ?? 0, 10)} jrs
-                          </td>
-                          <td className="px-5 py-4">
-                            <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${emp.is_active ? "bg-emerald-50 text-emerald-600" : "bg-neutral-100 text-neutral-500"}`}>
-                              <span className={`h-1.5 w-1.5 rounded-full ${emp.is_active ? "bg-emerald-500" : "bg-neutral-400"}`} />
-                              {emp.is_active ? "Actif" : "Inactif"}
-                            </span>
                           </td>
                           <td className="px-5 py-4 text-right">
                             <div className="flex justify-end gap-2">

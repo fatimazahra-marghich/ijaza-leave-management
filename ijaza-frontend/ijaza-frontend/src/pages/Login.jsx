@@ -101,7 +101,7 @@ export default function Login() {
           </div>
           <div>
             <span className="text-[10px] font-bold tracking-widest text-[#00efff] uppercase block">
-              Région de l'Orientale
+              IJAZA RH
             </span>
             <span className="text-xs font-semibold text-white/90">Wilaya d'Oujda</span>
           </div>
@@ -114,7 +114,8 @@ export default function Login() {
             <span className="text-xs font-medium text-white/90">Portail Officiel IJAZA</span>
           </div>
           <h1 className="text-4xl font-extrabold tracking-tight text-white leading-tight">
-            Vos congés, simplifiés.
+            <span className="block">IJAZA</span>
+            <span className="block text-2xl font-semibold text-slate-200 mt-1">Vos congés, simplifiés.</span>
           </h1>
           <p className="text-xs leading-relaxed text-slate-200">
             Plateforme numérique fluide dédiée à la gestion du personnel et des absences de la Wilaya d'Oujda.
@@ -124,7 +125,7 @@ export default function Login() {
         {/* Footer */}
         <div className="relative z-10 flex justify-between items-center text-[11px] text-slate-300">
           <p>© {new Date().getFullYear()} Wilaya d'Oujda. Tous droits réservés.</p>
-          <span className="text-[#00efff] font-medium">IJAZA RH v2.0</span>
+          <span className="text-[#00efff] font-medium">IJAZA v2.0</span>
         </div>
       </div>
 
@@ -141,7 +142,7 @@ export default function Login() {
               IJ
             </div>
             <h2 className="text-2xl font-bold text-[#3c0038] tracking-tight">
-              Connexion
+              IJAZA - Connexion
             </h2>
             <p className="text-xs font-medium text-slate-500">
               Saisissez vos identifiants pour accéder à votre espace.

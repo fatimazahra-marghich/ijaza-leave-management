@@ -4,7 +4,7 @@ import api from "../../api/axios";
 import MainLayout from "../../components/MainLayout";
 import { Icone, I } from "../../components/icons";
 
-const nomAgent = (agent, fallback = "Agent") =>
+const nomEmploye = (agent, fallback = "Employé") =>
   agent?.nom_complet || `${agent?.first_name || ""} ${agent?.last_name || ""}`.trim() || agent?.username || fallback;
 
 const formatDate = (value) => {
@@ -69,7 +69,7 @@ export default function AgentHistorique() {
       const list = Array.isArray(data) ? data : data?.results || [];
       setAgents(list);
       if (!id && list[0]) setSelectedAgentId(String(list[0].id));
-    }).catch(() => setErreur("Impossible de charger la liste des agents."));
+    }).catch(() => setErreur("Impossible de charger la liste des employés."));
   }, [id]);
 
   useEffect(() => { if (id) setSelectedAgentId(id); }, [id]);
@@ -88,7 +88,7 @@ export default function AgentHistorique() {
       const demands = Array.isArray(requests.data) ? requests.data : requests.data?.results || [];
       setSoldes(balances.filter((item) => String(item.utilisateur?.id || item.utilisateur) === String(selectedAgentId)));
       setDemandes(demands.filter((item) => String(item.utilisateur?.id || item.utilisateur) === String(selectedAgentId)));
-    }).catch(() => setErreur("Impossible de charger les données de cet agent."))
+    }).catch(() => setErreur("Impossible de charger les données de cet employé."))
       .finally(() => setChargement(false));
   };
 
@@ -116,13 +116,12 @@ export default function AgentHistorique() {
     return false;
   };
 
-  // Annulation directe via l'action dédiée /annuler/
   const handleAnnulerDemande = async (demandeId) => {
     if (!window.confirm("Êtes-vous sûr de vouloir annuler cette demande de congé ?")) return;
 
     try {
       await api.post(`/demandes/${demandeId}/annuler/`, {
-        commentaire: "Annulation effectuée depuis l'historique agent."
+        commentaire: "Annulation effectuée depuis l'historique employé."
       });
       chargerDonneesAgent();
     } catch (err) {
@@ -222,7 +221,8 @@ export default function AgentHistorique() {
             <Icone d={I.retour} className="h-4 w-4" />Retour
           </button>
           {agents.length > 0 && (
-            <label className="flex items-center gap-3 text-xs font-bold uppercase tracking-wide text-slate-500">Agent
+            <label className="flex items-center gap-3 text-xs font-bold uppercase tracking-wide text-slate-500">
+              EMPLOYÉ
               <select 
                 value={selectedAgentId} 
                 onChange={(e) => { 
@@ -231,14 +231,14 @@ export default function AgentHistorique() {
                 }} 
                 className="rounded-xl border border-[#00efff]/40 bg-[#e7ffff] px-3 py-2 text-sm font-bold normal-case text-[#3c0038] outline-none focus:ring-2 focus:ring-[#00efff]"
               >
-                {agents.map((item) => <option key={item.id} value={item.id}>{nomAgent(item, `Agent #${item.id}`)}</option>)}
+                {agents.map((item) => <option key={item.id} value={item.id}>{nomEmploye(item, `Employé #${item.id}`)}</option>)}
               </select>
             </label>
           )}
         </div>
 
         {chargement ? (
-          <div className="rounded-2xl border border-[#00efff]/30 bg-white p-12 text-center text-slate-500 shadow-sm">Chargement du dossier de l&apos;agent…</div>
+          <div className="rounded-2xl border border-[#00efff]/30 bg-white p-12 text-center text-slate-500 shadow-sm">Chargement du dossier de l&apos;employé…</div>
         ) : erreur ? (
           <div className="rounded-2xl border border-rose-200 bg-rose-50 p-6 font-medium text-rose-700">{erreur}</div>
         ) : (
@@ -248,12 +248,12 @@ export default function AgentHistorique() {
               <div className="absolute inset-y-0 left-0 w-1.5 bg-gradient-to-b from-[#0097ff] to-[#93003f]" />
               <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
                 <div className="pl-2">
-                  <span className="inline-flex rounded-full bg-[#e7ffff] px-3 py-1 text-[10px] font-black uppercase tracking-[0.18em] text-[#0097ff]">Dossier agent #{selectedAgentId}</span>
-                  <h1 className="mt-3 text-3xl font-black tracking-tight text-[#3c0038] sm:text-4xl">{nomAgent(agent, `Agent #${selectedAgentId}`)}</h1>
+                  <span className="inline-flex rounded-full bg-[#e7ffff] px-3 py-1 text-[10px] font-black uppercase tracking-[0.18em] text-[#0097ff]">Dossier employé #{selectedAgentId}</span>
+                  <h1 className="mt-3 text-3xl font-black tracking-tight text-[#3c0038] sm:text-4xl">{nomEmploye(agent, `Employé #${selectedAgentId}`)}</h1>
                   <p className="mt-2 text-sm text-slate-500">{agent?.email || "Adresse e-mail non renseignée"}{agent?.service_nom ? ` • ${agent.service_nom}` : ""}</p>
                 </div>
                 <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-[#93003f] text-2xl font-black text-white shadow-lg shadow-[#93003f]/20">
-                  {nomAgent(agent, "A").charAt(0).toUpperCase()}
+                  {nomEmploye(agent, "E").charAt(0).toUpperCase()}
                 </div>
               </div>
             </header>

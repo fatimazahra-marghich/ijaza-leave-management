@@ -15,7 +15,7 @@ function nomComplet(d) {
       return `${u.first_name || u.prenom || ""} ${u.last_name || u.nom || ""}`.trim();
     }
   }
-  return d.utilisateur_nom || `Agent #${d.utilisateur?.id || d.utilisateur || d.id || "?"}`;
+  return d.utilisateur_nom || `Employé #${d.utilisateur?.id || d.utilisateur || d.id || "?"}`;
 }
 
 export default function DashboardChefService() {
@@ -183,11 +183,32 @@ export default function DashboardChefService() {
     });
   }, [demandesEnAttente, recherche, filtreType, agentSelectionne]);
 
-  // Extraction stricte des congés maladie (exclusion des demandes annulées)
+  const demandesStatutaires = useMemo(() => {
+    if (!Array.isArray(demandes)) return [];
+    return demandes.filter((d) => {
+      const st = String(d?.statut || d?.statut_code || "").toUpperCase();
+      if (st.includes("ANNUL") || st.includes("REFUS")) return false;
+
+      const typeId = d?.type_conge_id || d?.type_conge?.id;
+      const code = String(d?.type_conge_code || d?.type_conge?.code || "").toUpperCase();
+      const libelle = String(d?.type_conge_libelle || d?.type_conge?.libelle || "").toLowerCase();
+
+      const libelleClean = libelle.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+      const estMaternite = typeId === 5 || code.includes("MATERNITE") || libelleClean.includes("maternite");
+      const estPaternite = typeId === 6 || code.includes("PATERNITE") || libelleClean.includes("paternite");
+      const estPelerinage = typeId === 2 || code.includes("HAJJ") || libelleClean.includes("pelerinage") || libelleClean.includes("hajj");
+
+      const matchAgent = agentSelectionne === "TOUS" || String(d?.utilisateur?.id || d?.utilisateur) === String(agentSelectionne);
+      const matchSearch = nomComplet(d).toLowerCase().includes(recherche.toLowerCase());
+
+      return (estMaternite || estPaternite || estPelerinage) && matchAgent && matchSearch;
+    });
+  }, [demandes, agentSelectionne, recherche]);
+
   const demandesMaladie = useMemo(() => {
     if (!Array.isArray(demandes)) return [];
     return demandes.filter((d) => {
-      // Exclure les demandes annulées
       if (d?.statut === "ANNULEE") return false;
 
       const code = String(d?.type_conge_code || d?.type_conge?.code || d?.type_conge || "").toUpperCase();
@@ -250,9 +271,10 @@ export default function DashboardChefService() {
       totalAgents: totalAgentsCount,
       validesCeMois,
       tauxPresence,
+      totalStatutaires: demandesStatutaires.length,
       totalMaladie: demandesMaladie.length,
     };
-  }, [demandes, demandesEnAttente, agents, demandesMaladie]);
+  }, [demandes, demandesEnAttente, agents, demandesStatutaires, demandesMaladie]);
 
   const repartitionMotifs = useMemo(() => {
     if (!Array.isArray(demandes)) return [];
@@ -293,24 +315,11 @@ export default function DashboardChefService() {
     doc.text("1. Indicateurs Clés de Présence", 14, 45);
 
     doc.setFontSize(10);
-    doc.text(`• Effectif total du service : ${stats.totalAgents} agents`, 20, 53);
+    doc.text(`• Effectif total du service : ${stats.totalAgents} employés`, 20, 53);
     doc.text(`• Taux de présence globale : ${stats.tauxPresence}%`, 20, 60);
-    doc.text(`• Congés Maladie au total : ${stats.totalMaladie}`, 20, 67);
-    doc.text(`• Demandes en attente d'arbitrage : ${stats.aTraiter}`, 20, 74);
-
-    doc.setFontSize(12);
-    doc.text("2. Répartition des demandes par motif", 14, 88);
-
-    let yPosition = 96;
-    repartitionMotifs.forEach((item) => {
-      doc.setFontSize(10);
-      doc.text(
-        `• ${item.motif} : ${item.count} demande(s) (${item.pourcentage}%)`,
-        20,
-        yPosition
-      );
-      yPosition += 7;
-    });
+    doc.text(`• Congés Statutaires (Maternité/Paternité/Hajj) : ${stats.totalStatutaires}`, 20, 67);
+    doc.text(`• Congés Maladie au total : ${stats.totalMaladie}`, 20, 74);
+    doc.text(`• Demandes en attente d'arbitrage : ${stats.aTraiter}`, 20, 81);
 
     doc.save(`Rapport_Activite_Service_${new Date().toISOString().split("T")[0]}.pdf`);
   };
@@ -377,6 +386,17 @@ export default function DashboardChefService() {
             </button>
 
             <button
+              onClick={() => setOngletActif("statutaires")}
+              className={`whitespace-nowrap rounded-lg px-3.5 py-2 text-xs font-bold transition-all ${
+                ongletActif === "statutaires"
+                  ? "bg-white text-purple-800 shadow-sm"
+                  : "text-slate-500 hover:text-slate-900"
+              }`}
+            >
+              Congés Civils ({stats.totalStatutaires})
+            </button>
+
+            <button
               onClick={() => setOngletActif("maladie")}
               className={`whitespace-nowrap rounded-lg px-3.5 py-2 text-xs font-bold transition-all ${
                 ongletActif === "maladie"
@@ -387,6 +407,7 @@ export default function DashboardChefService() {
               Congés Maladie ({stats.totalMaladie})
             </button>
 
+            {/* Remplacement : "Agents" -> "Employés" */}
             <button
               onClick={() => setOngletActif("agents")}
               className={`whitespace-nowrap rounded-lg px-3.5 py-2 text-xs font-bold transition-all ${
@@ -395,7 +416,7 @@ export default function DashboardChefService() {
                   : "text-slate-500 hover:text-slate-900"
               }`}
             >
-              Agents ({stats.totalAgents})
+              Employés ({stats.totalAgents})
             </button>
 
             <button
@@ -412,7 +433,7 @@ export default function DashboardChefService() {
         </header>
 
         {/* KPIs */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
           <div className="flex items-center justify-between rounded-2xl border border-[#00efff]/30 bg-white p-5 shadow-sm">
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
@@ -424,6 +445,20 @@ export default function DashboardChefService() {
             </div>
             <span className="grid h-11 w-11 place-items-center rounded-xl bg-[#e7ffff] text-[#0097ff]">
               <Icone d={I.horloge} className="h-5 w-5" />
+            </span>
+          </div>
+
+          <div className="flex items-center justify-between rounded-2xl border border-[#00efff]/30 bg-white p-5 shadow-sm">
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                Congés Civils (Auto)
+              </p>
+              <p className="mt-1 text-2xl font-extrabold text-purple-700">
+                {stats.totalStatutaires}
+              </p>
+            </div>
+            <span className="grid h-11 w-11 place-items-center rounded-xl bg-purple-50 text-purple-700">
+              <Icone d={I.calendrier} className="h-5 w-5" />
             </span>
           </div>
 
@@ -476,7 +511,7 @@ export default function DashboardChefService() {
             onChange={(e) => setAgentSelectionne(e.target.value)}
             className="rounded-xl border border-slate-200 bg-[#e7ffff]/30 px-4 py-2.5 text-sm outline-none transition focus:border-[#0097ff] focus:ring-2 focus:ring-[#00efff]/40 font-medium text-slate-700"
           >
-            <option value="TOUS">Tous les agents</option>
+            <option value="TOUS">Tous les employés</option>
             {agents.map((agent) => (
               <option key={agent?.id || Math.random()} value={agent?.id}>
                 {nomComplet(agent)}
@@ -530,7 +565,7 @@ export default function DashboardChefService() {
                           className="flex min-w-0 flex-1 items-center gap-4"
                         >
                           <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-[#e7ffff] font-bold text-[#93003f]">
-                            {nom[0] ? nom[0].toUpperCase() : "A"}
+                            {nom[0] ? nom[0].toUpperCase() : "E"}
                           </div>
                           <div className="truncate">
                             <p className="truncate font-semibold text-[#3c0038] transition hover:text-[#93003f]">
@@ -645,7 +680,63 @@ export default function DashboardChefService() {
               </div>
             )}
 
-            {/* 2. ONGLET MALADIE AVEC ÉTIQUETTE SI > 4 JOURS */}
+            {/* 2. VUE CONGÉS CIVILS & STATUTAIRES */}
+            {ongletActif === "statutaires" && (
+              <div className="space-y-3">
+                <div className="flex items-start gap-2.5 rounded-2xl border border-purple-100 bg-purple-50/70 p-4 text-xs text-purple-900 shadow-sm">
+                  <span className="text-base leading-none">ℹ️</span>
+                  <div>
+                    <strong>Information du service :</strong> Les congés civils et statutaires (Maternité, Paternité, Pèlerinage) sont dispensés de la procédure d'approbation hiérarchique et sont <strong>validés automatiquement</strong> dès leur enregistrement.
+                  </div>
+                </div>
+
+                {demandesStatutaires.map((d) => {
+                  const nom = nomComplet(d);
+
+                  return (
+                    <div
+                      key={d?.id}
+                      className="flex flex-col justify-between gap-4 rounded-2xl border border-purple-100 bg-purple-50/20 p-5 shadow-sm sm:flex-row sm:items-center"
+                    >
+                      <div className="flex items-center gap-4 min-w-0">
+                        <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-purple-100 font-bold text-purple-800 text-base">
+                          {nom[0] ? nom[0].toUpperCase() : "E"}
+                        </div>
+
+                        <div className="min-w-0">
+                          <p className="font-bold text-[#3c0038] text-base truncate">
+                            {nom}
+                          </p>
+                          <p className="mt-0.5 text-xs font-semibold text-purple-900">
+                            Motif : {d?.type_conge_libelle || "Congé Statutaire"} — Du {d?.date_debut} au {d?.date_fin} ({d?.nombre_jours} jours)
+                          </p>
+                          {d?.motif && (
+                            <p className="mt-0.5 text-xs italic text-slate-500">
+                              Remarque : "{d?.motif}"
+                            </p>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <StatutBadge statut={d?.statut || "VALIDEE"} />
+                        <span className="rounded-xl bg-emerald-100 px-3 py-1 text-[11px] font-extrabold text-emerald-800">
+                          Validation Automatique
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
+
+                {demandesStatutaires.length === 0 && (
+                  <div className="rounded-2xl border border-slate-100 bg-white p-12 text-center text-xs text-slate-400 shadow-sm">
+                    Aucun congé statutaire (Maternité, Paternité, Pèlerinage) enregistré pour votre service.
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* 3. ONGLET MALADIE */}
             {ongletActif === "maladie" && (
               <div className="space-y-3">
                 <div className="flex items-start gap-2.5 rounded-2xl border border-sky-100 bg-sky-50/70 p-4 text-xs text-sky-900 shadow-sm">
@@ -666,7 +757,7 @@ export default function DashboardChefService() {
                     >
                       <div className="flex items-center gap-4 min-w-0">
                         <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-rose-100 font-bold text-[#93003f] text-base">
-                          {nom[0] ? nom[0].toUpperCase() : "A"}
+                          {nom[0] ? nom[0].toUpperCase() : "E"}
                         </div>
 
                         <div className="min-w-0">
@@ -687,13 +778,11 @@ export default function DashboardChefService() {
                       </div>
 
                       <div className="flex flex-col items-start sm:items-end justify-between border-t border-slate-100 pt-3 sm:border-t-0 sm:pt-0 gap-2">
-                        {/* Zone des Badges de Statut */}
                         <div className="flex items-center gap-2 flex-wrap justify-end">
                           <div className="pointer-events-none select-none opacity-90 scale-95 origin-right">
                             <StatutBadge statut={d?.statut} />
                           </div>
 
-                          {/* Petit badge explicatif si > 4 jours */}
                           {estMaladieLongue && (
                             <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-[11px] font-bold text-amber-800 shadow-xs">
                               <span>⚠️</span> Contre-visite déclenchée
@@ -715,7 +804,6 @@ export default function DashboardChefService() {
                             {d?.nombre_jours} jour{d?.nombre_jours > 1 ? "s" : ""}
                           </p>
 
-                          {/* Petit texte d'information discret si > 4 jours */}
                           {estMaladieLongue && (
                             <p className="text-[10px] font-medium text-amber-700 mt-0.5">
                               (&gt; 4 jours : nécessite un contrôle médical RH)
@@ -735,13 +823,13 @@ export default function DashboardChefService() {
               </div>
             )}
 
-            {/* 3. AGENTS DU SERVICE */}
+            {/* 4. EMPLOYÉS DU SERVICE (Remplace "Agents") */}
             {ongletActif === "agents" && (
               <div className="overflow-hidden rounded-2xl border border-[#00efff]/30 bg-white shadow-sm">
                 <table className="w-full text-left text-xs">
                   <thead className="bg-[#e7ffff]/50 border-b border-[#00efff]/20 uppercase tracking-wider text-slate-500 font-semibold">
                     <tr>
-                      <th className="p-4">Agent</th>
+                      <th className="p-4">Employé</th>
                       <th className="p-4">Matricule / ID</th>
                       <th className="p-4">Solde Annuel</th>
                       <th className="p-4">Dernier Congé</th>
@@ -787,7 +875,7 @@ export default function DashboardChefService() {
               </div>
             )}
 
-            {/* 4. STATISTIQUES ET RAPPORTS */}
+            {/* 5. STATISTIQUES ET RAPPORTS */}
             {ongletActif === "rapports" && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="rounded-2xl border border-[#00efff]/30 bg-white p-6 shadow-sm">
@@ -831,6 +919,10 @@ export default function DashboardChefService() {
                         <span className="text-slate-600">Demandes validées ce mois</span>
                         <span className="font-bold text-slate-800">{stats.validesCeMois}</span>
                       </div>
+                      <div className="flex justify-between p-3 rounded-xl bg-purple-50/50 border border-purple-100">
+                        <span className="text-purple-900 font-medium">Congés Statutaires enregistrés</span>
+                        <span className="font-bold text-purple-800">{stats.totalStatutaires}</span>
+                      </div>
                     </div>
                   </div>
                   <button
@@ -853,7 +945,7 @@ export default function DashboardChefService() {
                 Refuser la demande #{demandeRefus.id}
               </h3>
               <p className="mt-1 text-xs text-slate-500">
-                Veuillez spécifier le motif du refus pour l'agent{" "}
+                Veuillez spécifier le motif du refus pour l'employé{" "}
                 <span className="font-semibold text-slate-700">
                   {nomComplet(demandeRefus)}
                 </span>

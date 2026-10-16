@@ -19,13 +19,12 @@ function nomComplet(d) {
   return d.utilisateur_nom || `Agent #${d.utilisateur_id || d.utilisateur?.id || d.utilisateur || d.id || "?"}`;
 }
 
-// Fonction utilitaire pour extraire le nom et l'ID de la division de façon robuste (avec fallback croisé)
+// Fonction utilitaire pour extraire la division
 function extraireDivisionInfo(d, listeDivisions = []) {
   const u = d?.utilisateur_details || d?.utilisateur || {};
   const srv = u?.service_details || u?.service || d?.service_details || d?.service || {};
   const divObj = srv?.division_details || srv?.division || u?.division_details || u?.division || d?.division || {};
 
-  // 1. Extraction de l'ID
   const divId =
     typeof divObj === "object" && divObj !== null
       ? divObj.id
@@ -34,13 +33,11 @@ function extraireDivisionInfo(d, listeDivisions = []) {
         (typeof u?.division === "number" || typeof u?.division === "string" ? u.division : null) ||
         (typeof d?.division === "number" || typeof d?.division === "string" ? d.division : null);
 
-  // 2. Extraction directe du Nom
   let nom =
     typeof divObj === "object" && divObj !== null
       ? divObj.nom || divObj.libelle
       : srv?.division_nom || u?.division_nom || d?.division_nom;
 
-  // 3. Fallback : Si on a l'ID mais pas le Nom, on recherche dans la liste globale des divisions
   if (!nom && divId && Array.isArray(listeDivisions)) {
     const divTrouvee = listeDivisions.find((item) => String(item.id) === String(divId));
     if (divTrouvee) {
@@ -101,7 +98,6 @@ export default function DashboardRH() {
 
       setCurrentUser(userStored);
 
-      // Correction des URLs avec le bon préfixe Django : /organisation/
       const [resDemandes, resDivisions, resServices] = await Promise.all([
         api.get("/demandes/").catch(() => ({ data: [] })),
         api.get("/organisation/divisions/").catch(() => ({ data: [] })),
@@ -119,10 +115,8 @@ export default function DashboardRH() {
       const rawDivisions = extraireDonnees(resDivisions);
       let rawServices = extraireDonnees(resServices);
 
-      // Extraire les services depuis les divisions si la liste /services/ est incomplète
       if (rawDivisions.length > 0) {
         const servicesMap = new Map();
-
         rawServices.forEach((s) => {
           if (s && s.id) servicesMap.set(String(s.id), s);
         });
@@ -157,7 +151,6 @@ export default function DashboardRH() {
     chargerDonnees();
   }, []);
 
-  // Services filtrés selon la division choisie
   const servicesFiltres = useMemo(() => {
     if (divisionFiltre === "TOUTES") return services;
     return services.filter((s) => {
@@ -166,7 +159,6 @@ export default function DashboardRH() {
     });
   }, [services, divisionFiltre]);
 
-  // Types de congés enregistrés
   const typesCongeDisponibles = useMemo(() => {
     const map = new Map();
     map.set("TOUS", "Tous les types de congé");
@@ -182,11 +174,9 @@ export default function DashboardRH() {
     return Array.from(map.entries()).map(([code, libelle]) => ({ code, libelle }));
   }, [demandes]);
 
-  // Filtre centralisé robuste (avec recherche cross-reference dans services)
   const filtrerDemande = (d) => {
     const u = d?.utilisateur_details || d?.utilisateur || {};
 
-    // 1. Extraction de l'ID de service
     const srvId = String(
       u?.service?.id ??
       u?.service ??
@@ -196,10 +186,8 @@ export default function DashboardRH() {
       ""
     );
 
-    // Recherche de l'objet service dans la liste globale
     const srvTrouve = services.find((s) => String(s.id) === String(srvId));
 
-    // 2. Extraction de l'ID de division depuis toutes les sources possibles
     const divId = String(
       u?.service?.division?.id ??
       u?.service?.division ??
@@ -231,7 +219,7 @@ export default function DashboardRH() {
     return true;
   };
 
-  // Demandes à valider
+  // Demandes à valider (Exclut les auto-validés)
   const demandesAValider = useMemo(() => {
     return demandes.filter((d) => {
       if (!d?.nombre_jours || Number(d?.nombre_jours) <= 0) return false;
@@ -252,6 +240,27 @@ export default function DashboardRH() {
       }
 
       return filtrerDemande(d);
+    });
+  }, [demandes, divisionFiltre, serviceFiltre, typeCongeFiltre, recherche, services]);
+
+  // NOUVEAU : Congés Civils / Statutaires (Maternité, Paternité, Pèlerinage)
+  const demandesStatutaires = useMemo(() => {
+    return demandes.filter((d) => {
+      const st = String(d?.statut || d?.statut_code || "").toUpperCase();
+      if (st.includes("ANNUL") || st.includes("REFUS")) return false;
+
+      const typeId = d?.type_conge_id || d?.type_conge?.id;
+      const code = String(d?.type_conge_code || d?.type_conge?.code || "").toUpperCase();
+      const libelle = String(d?.type_conge_libelle || d?.type_conge?.libelle || "").toLowerCase();
+
+      // Nettoyage unicode basique pour comparaison
+      const libelleClean = libelle.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+      const estMaternite = typeId === 5 || code.includes("MATERNITE") || libelleClean.includes("maternite");
+      const estPaternite = typeId === 6 || code.includes("PATERNITE") || libelleClean.includes("paternite");
+      const estPelerinage = typeId === 2 || code.includes("HAJJ") || libelleClean.includes("pelerinage") || libelleClean.includes("hajj");
+
+      return (estMaternite || estPaternite || estPelerinage) && filtrerDemande(d);
     });
   }, [demandes, divisionFiltre, serviceFiltre, typeCongeFiltre, recherche, services]);
 
@@ -293,9 +302,7 @@ export default function DashboardRH() {
 
     return demandes.filter((d) => {
       const st = String(d?.statut || d?.statut_code || "").toUpperCase();
-      if (st.includes("ANNUL") || st.includes("REFUS")) {
-        return false;
-      }
+      if (st.includes("ANNUL") || st.includes("REFUS")) return false;
 
       const u = d?.utilisateur_details || d?.utilisateur || {};
 
@@ -318,17 +325,17 @@ export default function DashboardRH() {
     });
   }, [demandes, currentUser]);
 
-  // KPIs
+  // KPIs Globaux
   const statsGlobale = useMemo(() => {
     return {
       aTraiterGlobale: demandesAValider.length,
+      totalStatutaires: demandesStatutaires.length,
       totalMaladie: demandesMaladie.length,
       totalDivisions: divisions.length,
       totalServices: services.length,
     };
-  }, [demandesAValider, demandesMaladie, divisions, services]);
+  }, [demandesAValider, demandesStatutaires, demandesMaladie, divisions, services]);
 
-  // Répartition dynamique selon les filtres
   const repartitionMotifs = useMemo(() => {
     if (!Array.isArray(demandes)) return [];
 
@@ -407,7 +414,8 @@ export default function DashboardRH() {
     doc.text(`• Nombre Total de Divisions : ${statsGlobale.totalDivisions}`, 20, 53);
     doc.text(`• Nombre Total de Services : ${statsGlobale.totalServices}`, 20, 60);
     doc.text(`• Demandes Globales en Attente : ${statsGlobale.aTraiterGlobale}`, 20, 67);
-    doc.text(`• Congés Maladie Enregistrés : ${statsGlobale.totalMaladie}`, 20, 74);
+    doc.text(`• Congés Statutaires (Maternité/Paternité/Hajj) : ${statsGlobale.totalStatutaires}`, 20, 74);
+    doc.text(`• Congés Maladie Enregistrés : ${statsGlobale.totalMaladie}`, 20, 81);
 
     doc.save(`Rapport_Global_RH_${new Date().toISOString().split("T")[0]}.pdf`);
   };
@@ -439,6 +447,19 @@ export default function DashboardRH() {
             >
               À Valider ({demandesAValider.length})
             </button>
+
+            {/* NOUVEL ONGLET : Congés Civils & Statutaires */}
+            <button
+              onClick={() => setOngletActif("statutaires")}
+              className={`shrink-0 whitespace-nowrap rounded-lg px-4 py-2 text-xs font-bold transition-all ${
+                ongletActif === "statutaires"
+                  ? "bg-white text-purple-800 shadow-sm"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              Congés Civils ({demandesStatutaires.length})
+            </button>
+
             <button
               onClick={() => setOngletActif("maladie")}
               className={`shrink-0 whitespace-nowrap rounded-lg px-4 py-2 text-xs font-bold transition-all ${
@@ -447,8 +468,9 @@ export default function DashboardRH() {
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
-              Maladie & Contre-visite ({demandesMaladie.length})
+              Maladie ({demandesMaladie.length})
             </button>
+
             <button
               onClick={() => setOngletActif("mes_demandes")}
               className={`shrink-0 whitespace-nowrap rounded-lg px-4 py-2 text-xs font-bold transition-all ${
@@ -459,6 +481,7 @@ export default function DashboardRH() {
             >
               Mes Demandes RH ({mesDemandes.length})
             </button>
+
             <button
               onClick={() => setOngletActif("rapports")}
               className={`shrink-0 whitespace-nowrap rounded-lg px-4 py-2 text-xs font-bold transition-all ${
@@ -491,13 +514,13 @@ export default function DashboardRH() {
           <div className="flex items-center justify-between rounded-2xl border border-[#00efff]/30 bg-white p-5 shadow-sm">
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                Congés Maladie Validés
+                Congés Civils (Auto)
               </p>
-              <p className="mt-1 text-2xl font-extrabold text-[#93003f]">
-                {statsGlobale.totalMaladie}
+              <p className="mt-1 text-2xl font-extrabold text-purple-700">
+                {statsGlobale.totalStatutaires}
               </p>
             </div>
-            <span className="grid h-11 w-11 place-items-center rounded-xl bg-[#e7ffff] text-[#93003f]">
+            <span className="grid h-11 w-11 place-items-center rounded-xl bg-purple-50 text-purple-700">
               <Icone d={I.calendrier} className="h-5 w-5" />
             </span>
           </div>
@@ -505,24 +528,24 @@ export default function DashboardRH() {
           <div className="flex items-center justify-between rounded-2xl border border-[#00efff]/30 bg-white p-5 shadow-sm">
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                Nombre de Divisions
+                Congés Maladie
               </p>
-              <p className="mt-1 text-2xl font-extrabold text-[#0097ff]">
-                {statsGlobale.totalDivisions}
+              <p className="mt-1 text-2xl font-extrabold text-[#93003f]">
+                {statsGlobale.totalMaladie}
               </p>
             </div>
-            <span className="grid h-11 w-11 place-items-center rounded-xl bg-[#e7ffff] text-[#0097ff]">
-              <Icone d={I.utilisateurs} className="h-5 w-5" />
+            <span className="grid h-11 w-11 place-items-center rounded-xl bg-rose-50 text-[#93003f]">
+              <Icone d={I.calendrier} className="h-5 w-5" />
             </span>
           </div>
 
           <div className="flex items-center justify-between rounded-2xl border border-[#00efff]/30 bg-white p-5 shadow-sm">
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                Nombre de Services
+                Divisions / Services
               </p>
-              <p className="mt-1 text-2xl font-extrabold text-[#3c0038]">
-                {statsGlobale.totalServices}
+              <p className="mt-1 text-2xl font-extrabold text-[#0097ff]">
+                {statsGlobale.totalDivisions} / {statsGlobale.totalServices}
               </p>
             </div>
             <span className="grid h-11 w-11 place-items-center rounded-xl bg-[#e7ffff] text-[#0097ff]">
@@ -609,11 +632,9 @@ export default function DashboardRH() {
                       <div>
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="font-bold text-[#3c0038]">{nomComplet(d)}</span>
-                          
                           <span className="rounded-full bg-slate-100 border border-slate-200 px-2.5 py-0.5 text-[10px] font-bold text-slate-700">
                             🏢 {divInfo.nom}
                           </span>
-
                           <span className="rounded-full bg-blue-100 px-2.5 py-0.5 text-[10px] font-bold text-blue-800">
                             Attente RH
                           </span>
@@ -654,7 +675,56 @@ export default function DashboardRH() {
               </div>
             )}
 
-            {/* Congés Maladie (Mise à jour spécifique) */}
+            {/* VUE SPÉCIFIQUE : Congés Civils & Statutaires (Maternité, Paternité, Pèlerinage) */}
+            {ongletActif === "statutaires" && (
+              <div className="space-y-3">
+                {demandesStatutaires.map((d) => {
+                  const divInfo = extraireDivisionInfo(d, divisions);
+
+                  return (
+                    <div
+                      key={d.id}
+                      className="flex flex-col justify-between gap-4 rounded-2xl border border-purple-100 bg-purple-50/20 p-5 shadow-sm sm:flex-row sm:items-center"
+                    >
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="font-bold text-[#3c0038]">{nomComplet(d)}</p>
+                          <span className="rounded-full bg-slate-100 border border-slate-200 px-2 py-0.5 text-[10px] font-bold text-slate-600">
+                            🏢 {divInfo.nom}
+                          </span>
+                          <span className="rounded-full bg-purple-100 border border-purple-200 px-2.5 py-0.5 text-[10px] font-bold text-purple-800">
+                            ℹ️ Congé Statutaire
+                          </span>
+                        </div>
+                        <p className="mt-1 text-xs font-semibold text-purple-900">
+                          Motif : {d.type_conge_libelle || "Congé Statutaire"} — Du {d.date_debut} au {d.date_fin} ({d.nombre_jours} jours)
+                        </p>
+                        {d.motif && (
+                          <p className="mt-0.5 text-xs italic text-slate-500">
+                            Remarque : "{d.motif}"
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <StatutBadge statut={d.statut || "VALIDEE"} />
+                        <span className="rounded-xl bg-emerald-100 px-3 py-1 text-[11px] font-extrabold text-emerald-800">
+                          Validation Automatique
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
+
+                {demandesStatutaires.length === 0 && (
+                  <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center text-xs text-slate-400 shadow-sm">
+                    Aucun congé statutaire (Maternité, Paternité, Pèlerinage) trouvé.
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Congés Maladie */}
             {ongletActif === "maladie" && (
               <div className="space-y-3">
                 {demandesMaladie.map((d) => {
@@ -694,7 +764,6 @@ export default function DashboardRH() {
                           </span>
                         )}
 
-                        {/* Boutons d'action RH pour validation/refus après contre-visite */}
                         {estEnAttente ? (
                           <div className="flex items-center gap-2 ml-2">
                             <button
@@ -847,6 +916,10 @@ export default function DashboardRH() {
                       <div className="flex justify-between rounded-xl border border-slate-100 bg-slate-50 p-3">
                         <span className="text-slate-600">Demandes en attente d'arbitrage</span>
                         <span className="font-bold text-[#93003f]">{statsGlobale.aTraiterGlobale}</span>
+                      </div>
+                      <div className="flex justify-between rounded-xl border border-purple-100 bg-purple-50/50 p-3">
+                        <span className="text-purple-900 font-medium">Congés Statutaires (Maternité, Paternité, Hajj)</span>
+                        <span className="font-bold text-purple-800">{statsGlobale.totalStatutaires}</span>
                       </div>
                     </div>
                   </div>
