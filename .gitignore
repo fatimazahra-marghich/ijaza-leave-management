@@ -17,6 +17,10 @@ __pycache__/
 media/
 staticfiles/
 backend/justificatifs/
+backend/chroma_db/
+
+# Documents de l'assistant IA (non publiés)
+backend/assistant/docs/*.pdf
 
 # Secrets & Environnement
 .env

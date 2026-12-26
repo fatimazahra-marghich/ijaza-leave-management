@@ -39,6 +39,23 @@ const translations = {
     settings: "Paramètres (Langue / Mode)",
     logout: "Déconnexion",
     support: "Support technique",
+
+    // Assistant IA
+    assistant: "Assistant congés",
+    assistantIntro: "Posez une question sur les règles de congé de l'application Ijaza.",
+    assistantDisclaimer: "Réponses indicatives, à confirmer auprès du service RH",
+    assistantQuestion: "Votre question",
+    assistantPlaceholder: "Ex. : Combien de jours dure le congé de paternité ?",
+    assistantPrivacy: "N'indiquez aucune information personnelle.",
+    assistantSend: "Envoyer",
+    assistantLoading: "Recherche en cours...",
+    assistantSources: "Sources",
+    assistantPage: "page",
+    assistantErr_index_vide: "L'assistant n'est pas prêt : aucun document n'est indexé. Contactez l'administrateur.",
+    assistantErr_cle_absente: "L'assistant n'est pas configuré. Contactez l'administrateur.",
+    assistantErr_limite_atteinte: "Trop de questions en peu de temps. Réessayez dans une minute.",
+    assistantErr_llm_indisponible: "Le service de réponse est indisponible. Réessayez plus tard.",
+    assistantErr_reseau: "Une erreur est survenue. Vérifiez votre connexion et réessayez.",
   },
   ar: {
     // Roles
@@ -78,6 +95,23 @@ const translations = {
     settings: "الإعدادات (اللغة / الوضع)",
     logout: "تسجيل الخروج",
     support: "الدعم الفني",
+
+    // Assistant IA
+    assistant: "مساعد الإجازات",
+    assistantIntro: "اطرح سؤالاً حول قواعد الإجازات في تطبيق إجازة. يُرجى الكتابة بالفرنسية: الوثائق والإجابات بالفرنسية.",
+    assistantDisclaimer: "إجابات استرشادية، يُرجى تأكيدها لدى مصلحة الموارد البشرية",
+    assistantQuestion: "سؤالك",
+    assistantPlaceholder: "Ex. : Combien de jours dure le congé de paternité ?",
+    assistantPrivacy: "لا تُدخل أي معلومات شخصية.",
+    assistantSend: "إرسال",
+    assistantLoading: "جارٍ البحث...",
+    assistantSources: "المصادر",
+    assistantPage: "الصفحة",
+    assistantErr_index_vide: "المساعد غير جاهز: لا توجد وثائق مفهرسة. اتصل بالمسؤول.",
+    assistantErr_cle_absente: "لم يتم إعداد المساعد. اتصل بالمسؤول.",
+    assistantErr_limite_atteinte: "أسئلة كثيرة في وقت قصير. أعد المحاولة بعد دقيقة.",
+    assistantErr_llm_indisponible: "خدمة الإجابة غير متاحة. أعد المحاولة لاحقاً.",
+    assistantErr_reseau: "حدث خطأ. تحقق من اتصالك وأعد المحاولة.",
   },
   en: {
     // Roles
@@ -117,6 +151,23 @@ const translations = {
     settings: "Settings (Language / Mode)",
     logout: "Log out",
     support: "Technical Support",
+
+    // Assistant IA
+    assistant: "Leave Assistant",
+    assistantIntro: "Ask a question about the leave rules of the Ijaza application. Please write in French: the documents and answers are in French.",
+    assistantDisclaimer: "Answers are indicative only, please confirm with the HR department",
+    assistantQuestion: "Your question",
+    assistantPlaceholder: "Ex. : Combien de jours dure le congé de paternité ?",
+    assistantPrivacy: "Do not enter any personal information.",
+    assistantSend: "Send",
+    assistantLoading: "Searching...",
+    assistantSources: "Sources",
+    assistantPage: "page",
+    assistantErr_index_vide: "The assistant is not ready: no document is indexed. Contact the administrator.",
+    assistantErr_cle_absente: "The assistant is not configured. Contact the administrator.",
+    assistantErr_limite_atteinte: "Too many questions in a short time. Try again in a minute.",
+    assistantErr_llm_indisponible: "The answering service is unavailable. Try again later.",
+    assistantErr_reseau: "Something went wrong. Check your connection and try again.",
   },
 };
 

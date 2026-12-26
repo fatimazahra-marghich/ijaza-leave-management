@@ -22,6 +22,7 @@ const I = {
   structure: "M12 3v4M6 21v-4M18 21v-4M4 7h16M6 17h12M6 17V7M18 17V7",
   types: "M4 6h16M4 12h16M4 18h10",
   deconnexion: "M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9",
+  assistant: "M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2zM8 8h8M8 12h5",
   question: "M9.1 9a3 3 0 115.8 1c0 2-3 2-3 4M12 17h.01M12 22a10 10 0 100-20 10 10 0 000 20z",
   profil: "M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z",
   reglages: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z",
@@ -174,8 +175,33 @@ export default function Sidebar({ onNavigate }) {
           </div>
         ))}
 
-        {/* Section Préférences */}
+        {/* Assistant et préférences (tous les rôles) */}
         <div className="mt-6 border-t border-slate-100 dark:border-slate-800 pt-4">
+          <ul className="mb-4">
+            <li>
+              <NavLink
+                to="/assistant"
+                end
+                onClick={onNavigate}
+                className={({ isActive }) =>
+                  `mb-1 flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors ${
+                    isActive
+                      ? "bg-[#93003f] font-semibold text-white"
+                      : "font-medium text-slate-600 dark:text-slate-300 hover:bg-[#e7ffff] dark:hover:bg-slate-800 hover:text-[#3c0038] dark:hover:text-white"
+                  }`
+                }
+              >
+                {({ isActive }) => (
+                  <>
+                    <span className={isActive ? "text-white" : "text-[#0097ff] dark:text-[#00efff]"}>
+                      <Icone d={I.assistant} />
+                    </span>
+                    <span className="truncate">{t("assistant")}</span>
+                  </>
+                )}
+              </NavLink>
+            </li>
+          </ul>
           <p className="px-3 pb-2 text-xs font-semibold text-slate-400 dark:text-slate-500">{t("preferences")}</p>
           <ul>
             <li>

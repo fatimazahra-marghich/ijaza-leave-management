@@ -37,6 +37,7 @@ import TypeCongePage from "./pages/admin/TypeConge";
 // Pages Communes (Profil & Paramètres)
 import ProfilPage from "./pages/ProfilPage";
 import SettingsPage from "./pages/SettingsPage";
+import AssistantPage from "./pages/AssistantPage";
 
 export default function App() {
   return (
@@ -62,6 +63,16 @@ export default function App() {
               element={
                 <ProtectedRoute rolesAutorises={["EMPLOYE", "CHEF_SERVICE", "RH", "ADMIN_RH", "ADMIN"]}>
                   <SettingsPage />
+                </ProtectedRoute>
+              }
+            />
+
+            {/* 💬 Assistant IA */}
+            <Route
+              path="/assistant"
+              element={
+                <ProtectedRoute rolesAutorises={["EMPLOYE", "CHEF_SERVICE", "RH", "ADMIN_RH", "ADMIN"]}>
+                  <AssistantPage />
                 </ProtectedRoute>
               }
             />

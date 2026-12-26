@@ -40,6 +40,7 @@ INSTALLED_APPS = [
     'conges',
     'notifications',
     'audit',
+    'assistant',
 ]
 
 MIDDLEWARE = [
@@ -155,3 +156,12 @@ REST_FRAMEWORK = {
         'rest_framework.permissions.IsAuthenticated',
     ),
 }
+
+
+# Assistant IA (RAG)
+GROQ_API_KEY = os.environ.get("GROQ_API_KEY", "").strip()
+GROQ_MODEL = os.environ.get("GROQ_MODEL", "openai/gpt-oss-120b")
+ASSISTANT_SCORE_THRESHOLD = float(os.environ.get("ASSISTANT_SCORE_THRESHOLD", "0.82"))
+ASSISTANT_TOP_K = int(os.environ.get("ASSISTANT_TOP_K", "4"))
+ASSISTANT_DOCS_DIR = BASE_DIR / 'assistant' / 'docs'
+ASSISTANT_CHROMA_DIR = BASE_DIR / 'chroma_db'
