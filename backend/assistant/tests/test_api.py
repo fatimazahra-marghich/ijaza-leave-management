@@ -98,6 +98,13 @@ def test_erreurs_groq(erreur, statut, code, client_jwt, index_rempli, faux_groq,
     assert 'détail interne' not in reponse.content.decode()
 
 
+def test_limite_de_questions_par_utilisateur(client_jwt, index_rempli, faux_groq):
+    employe, chef = client_jwt(), client_jwt('CHEF_SERVICE')
+    codes = [employe.post(URL, {'question': QUESTION}).status_code for _ in range(11)]
+    assert 429 not in codes[:10] and codes[10] == 429
+    assert chef.post(URL, {'question': QUESTION}).status_code == 200   # les autres ne sont pas bloqués
+
+
 def test_citations():
     assert rag.normaliser_reponse("**Oui** 【2†L1】 et [1, 3].") == "Oui [2] et [1] [3]."
     assert rag.citations("a [2] b [9] c [1] [2]", 4) == [1, 2]

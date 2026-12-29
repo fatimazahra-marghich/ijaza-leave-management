@@ -1,14 +1,22 @@
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
+from rest_framework.throttling import UserRateThrottle
 from rest_framework.views import APIView
 
 from . import rag
 from .serializers import QuestionSerializer
 
 
+class AssistantThrottle(UserRateThrottle):
+    """Protège le quota Groq : un compte ne peut pas envoyer des questions en boucle."""
+    scope = 'assistant'
+    rate = '10/min'
+
+
 class AskView(APIView):
     """Répond à une question sur les congés. Accessible à tous les rôles connectés."""
     permission_classes = [IsAuthenticated]
+    throttle_classes = [AssistantThrottle]
 
     def post(self, request):
         serializer = QuestionSerializer(data=request.data)

@@ -960,7 +960,13 @@ export default function DashboardRH() {
                   Annuler
                 </button>
                 <button
-                  onClick={() => traiterAction(demandeRefus.id, "REFUSE", motifRefus)}
+                  onClick={() => {
+                    if (!motifRefus.trim()) {
+                      alert("Le motif du refus est obligatoire.");
+                      return;
+                    }
+                    traiterAction(demandeRefus.id, "REFUSE", motifRefus);
+                  }}
                   className="rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white hover:bg-rose-700"
                 >
                   Confirmer le refus

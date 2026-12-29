@@ -59,8 +59,9 @@ export default function AssistantPage() {
       completer({ reponse: data });
     } catch (err) {
       const data = err.response?.data;
-      const message = CODES_ERREUR.includes(data?.code)
-        ? t(`assistantErr_${data.code}`)
+      const code = err.response?.status === 429 ? "limite_atteinte" : data?.code;
+      const message = CODES_ERREUR.includes(code)
+        ? t(`assistantErr_${code}`)
         : data?.question?.[0] || t("assistantErr_reseau");
       completer({ erreur: message });
     } finally {

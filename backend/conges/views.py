@@ -3,11 +3,14 @@ import unicodedata
 from datetime import datetime, date
 from rest_framework import viewsets, permissions, status
 from rest_framework.decorators import action
+from rest_framework.exceptions import MethodNotAllowed, PermissionDenied, ValidationError
 from rest_framework.response import Response
 from rest_framework_simplejwt.authentication import JWTAuthentication
-from django.db import models
+from django.db import models, transaction
 
-from .permissions import IsAdminUserRole, IsRHUserRole, IsAdminOrReadOnly
+from .permissions import (
+    IsAdminUserRole, IsRHUserRole, IsAdminOrReadOnly, IsChefRHOrReadOnly, est_chef_rh as a_droits_rh
+)
 from .models import TypeConge, SoldeConge, JourFerie, DemandeConge, EtapeValidation, CorrectionSolde
 from .serializers import (
     TypeCongeSerializer, SoldeCongeSerializer, 
@@ -38,7 +41,7 @@ class TypeCongeViewSet(viewsets.ModelViewSet):
 # 🏢 RESERVÉ AU RH GENERAL, ADMIN & CHEFS DE SERVICE
 class SoldeCongeViewSet(viewsets.ModelViewSet):
     serializer_class = SoldeCongeSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [IsChefRHOrReadOnly]
 
     def get_queryset(self):
         user = self.request.user
@@ -110,6 +113,15 @@ class DemandeCongeViewSet(viewsets.ModelViewSet):
 
         # 3. Agent Standard & Agent RH Simple : ne voient QUE leurs propres demandes
         return DemandeConge.objects.filter(utilisateur=user).order_by('-created_at')
+
+    def update(self, request, *args, **kwargs):
+        # Une demande déposée ne se modifie pas : on l'annule puis on en dépose une autre.
+        # Sinon on pourrait changer les dates d'un congé déjà validé.
+        raise MethodNotAllowed(request.method)
+
+    def destroy(self, request, *args, **kwargs):
+        # L'annulation (action « annuler ») garde l'historique et restitue le solde.
+        raise MethodNotAllowed(request.method)
 
     @action(detail=False, methods=['get'], url_path='mes-demandes')
     def mes_demandes(self, request):
@@ -217,7 +229,7 @@ class DemandeCongeViewSet(viewsets.ModelViewSet):
         try:
             demande = self.get_object()
             user = request.user
-            commentaire = request.data.get('commentaire', '')
+            commentaire = request.data.get('commentaire') or ''
             role = str(getattr(user, 'role', '')).upper().strip()
             code_service = str(getattr(getattr(user, 'service', None), 'code', '') or '').upper()
 
@@ -290,7 +302,7 @@ class DemandeCongeViewSet(viewsets.ModelViewSet):
         try:
             demande = self.get_object()
             user = request.user
-            commentaire = request.data.get('commentaire', '')
+            commentaire = str(request.data.get('commentaire') or request.data.get('motif') or '').strip()
             role = str(getattr(user, 'role', '')).upper().strip()
             code_service = str(getattr(getattr(user, 'service', None), 'code', '') or '').upper()
 
@@ -304,6 +316,10 @@ class DemandeCongeViewSet(viewsets.ModelViewSet):
 
             if not est_chef and not est_chef_rh:
                 return Response({'error': 'Non autorisé à refuser cette demande.'}, status=status.HTTP_403_FORBIDDEN)
+
+            # RG7 : le motif est obligatoire, y compris si l'interface est contournée.
+            if not commentaire:
+                return Response({'error': 'Le motif du refus est obligatoire.'}, status=status.HTTP_400_BAD_REQUEST)
 
             demande.statut = 'REFUSEE_RH' if est_chef_rh else 'REFUSEE_CHEF'
             demande.save()
@@ -402,28 +418,54 @@ class DemandeCongeViewSet(viewsets.ModelViewSet):
 
 # 🏢 CORRECTION DE SOLDE
 class CorrectionSoldeViewSet(viewsets.ModelViewSet):
-    queryset = CorrectionSolde.objects.all()
     serializer_class = CorrectionSoldeSerializer
     authentication_classes = [JWTAuthentication]
     permission_classes = [permissions.IsAuthenticated]
+    # Une correction est une trace : elle ne se modifie pas et ne s'efface pas.
+    http_method_names = ['get', 'post', 'head', 'options']
+
+    def get_queryset(self):
+        user = self.request.user
+        corrections = CorrectionSolde.objects.order_by('-created_at')
+        if a_droits_rh(user):
+            return corrections
+        if user.role == 'CHEF_SERVICE' and user.service_id:
+            return corrections.filter(utilisateur__service_id=user.service_id)
+        return corrections.filter(utilisateur=user)
 
     def perform_create(self, serializer):
-        correction = serializer.save(cree_par=self.request.user)
+        user = self.request.user
+        agent = serializer.validated_data['utilisateur']
+        solde = serializer.validated_data.get('solde_conge')
+        nouveau_solde = serializer.validated_data['nouveau_solde']
 
-        solde_id = self.request.data.get('solde_conge')
-        nouveau_solde = self.request.data.get('nouveau_solde')
+        # Un chef corrige les soldes de son service, mais jamais le sien.
+        chef_autorise = (
+            user.role == 'CHEF_SERVICE'
+            and user.service_id is not None
+            and user.service_id == agent.service_id
+            and user.id != agent.id
+        )
+        if not a_droits_rh(user) and not chef_autorise:
+            raise PermissionDenied("Vous ne pouvez pas corriger le solde de cet agent.")
+        if solde and solde.utilisateur_id != agent.id:
+            raise ValidationError({'solde_conge': "Ce solde n'appartient pas à l'agent indiqué."})
+        if nouveau_solde < 0:
+            raise ValidationError({'nouveau_solde': "Le nouveau solde doit être positif ou nul."})
 
-        if solde_id and nouveau_solde is not None:
-            try:
-                solde = SoldeConge.objects.get(id=solde_id)
-                solde.droits_acquis = float(nouveau_solde) + float(solde.jours_consommes) - float(solde.jours_reportes)
+        with transaction.atomic():
+            serializer.save(cree_par=user)
+            if solde:
+                solde.droits_acquis = nouveau_solde + solde.jours_consommes - solde.jours_reportes
                 solde.save()
-            except SoldeConge.DoesNotExist:
-                pass
 
 
-# 🏢 HISTORIQUE DES ÉTAPES DE VALIDATION
-class EtapeValidationViewSet(viewsets.ModelViewSet):
-    queryset = EtapeValidation.objects.all()
+# 🏢 HISTORIQUE DES ÉTAPES DE VALIDATION (lecture seule : créées par valider, refuser et annuler)
+class EtapeValidationViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = EtapeValidationSerializer
     permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        # Mêmes règles de visibilité que les demandes.
+        demandes = DemandeCongeViewSet(request=self.request).get_queryset()
+        return EtapeValidation.objects.filter(demande__in=demandes.order_by()).order_by('date_decision')

@@ -4,6 +4,7 @@ from types import SimpleNamespace
 
 import pymupdf
 import pytest
+from django.core.cache import cache
 from rest_framework.test import APIClient
 
 from assistant import index, rag
@@ -29,6 +30,7 @@ def isolation(settings, tmp_path, monkeypatch):
     settings.ASSISTANT_DOCS_DIR = tmp_path / 'docs'
     settings.ASSISTANT_DOCS_DIR.mkdir()
     monkeypatch.setattr(index, '_client', None)
+    cache.clear()   # compteurs de limitation des requêtes
 
     def interdit():
         raise AssertionError("Le vrai modèle ne doit pas être chargé pendant les tests")

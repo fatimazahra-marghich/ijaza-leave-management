@@ -5,8 +5,10 @@ from rest_framework.decorators import action
 from django.contrib.auth import authenticate, get_user_model
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from conges.permissions import IsAdminOrReadOnly
 from .models import Utilisateur
 from .serializers import UtilisateurSerializer, ChangePasswordSerializer
+from .throttles import LoginThrottle
 
 User = get_user_model()
 
@@ -14,7 +16,10 @@ User = get_user_model()
 class UtilisateurViewSet(viewsets.ModelViewSet):
     queryset = Utilisateur.objects.all()
     serializer_class = UtilisateurSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    # Seul l'administrateur crée, modifie ou supprime des comptes.
+    permission_classes = [IsAdminOrReadOnly]
+    # Seuls champs qu'un utilisateur peut changer lui-même (jamais son rôle ni son solde).
+    CHAMPS_PROFIL = ('first_name', 'last_name')
 
     def get_queryset(self):
         user = self.request.user
@@ -52,7 +57,8 @@ class UtilisateurViewSet(viewsets.ModelViewSet):
         """
         user = request.user
         if request.method in ['PATCH', 'PUT']:
-            serializer = self.get_serializer(user, data=request.data, partial=True)
+            donnees = {c: request.data[c] for c in self.CHAMPS_PROFIL if c in request.data}
+            serializer = self.get_serializer(user, data=donnees, partial=True)
             serializer.is_valid(raise_exception=True)
             serializer.save()
             return Response(serializer.data, status=status.HTTP_200_OK)
@@ -65,7 +71,7 @@ class UtilisateurViewSet(viewsets.ModelViewSet):
         """
         POST /api/users/changer-mot-de-passe/ -> Permet le changement de mot de passe.
         """
-        serializer = ChangePasswordSerializer(data=request.data)
+        serializer = ChangePasswordSerializer(data=request.data, context={'request': request})
         serializer.is_valid(raise_exception=True)
 
         user = request.user
@@ -82,6 +88,7 @@ class UtilisateurViewSet(viewsets.ModelViewSet):
 
 class LoginView(APIView):
     permission_classes = []
+    throttle_classes = [LoginThrottle]
 
     def post(self, request):
         email = request.data.get('email', '').strip()

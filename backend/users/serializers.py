@@ -1,3 +1,4 @@
+from django.contrib.auth.password_validation import validate_password
 from rest_framework import serializers
 from .models import Utilisateur
 from organisation.serializers import ServiceSerializer
@@ -108,3 +109,8 @@ class UtilisateurSerializer(serializers.ModelSerializer):
 class ChangePasswordSerializer(serializers.Serializer):
     old_password = serializers.CharField(required=True)
     new_password = serializers.CharField(required=True)
+
+    def validate_new_password(self, value):
+        # Applique AUTH_PASSWORD_VALIDATORS (longueur, mots de passe courants...)
+        validate_password(value, self.context['request'].user)
+        return value

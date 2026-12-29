@@ -49,6 +49,19 @@ npm run dev               # ou npm start
 
 ---
 
+## 🔒 Sécurité
+
+Les droits sont contrôlés par l'API, et pas seulement masqués dans l'interface :
+
+* Seul l'administrateur gère les comptes, la structure, les jours fériés et les types de congé. Un utilisateur ne modifie que son nom et son prénom.
+* Seuls le RH général et l'administrateur modifient un solde. Un chef corrige ceux de son service, jamais le sien.
+* Une demande déposée ne se modifie pas et ne se supprime pas : elle s'annule, pour garder l'historique.
+* Limite de 10 requêtes par minute sur la connexion (par compte et adresse IP) et sur l'assistant (par utilisateur).
+
+Ces règles sont vérifiées par `backend/conges/test_securite.py`.
+
+---
+
 ## 🤖 Assistant IA (RAG)
 
 La page **Assistant congés** (`/assistant`, tous les rôles) répond aux questions sur les règles de l'application Ijaza à partir de documents PDF, et cite ses sources. Les réponses sont **indicatives, à confirmer auprès du service RH** : la source n'est pas un texte de loi officiel.
