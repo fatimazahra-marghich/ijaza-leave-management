@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import api from "../../api/axios";
 import MainLayout from "../../components/MainLayout";
+import LienJustificatif from "../../components/LienJustificatif";
 import { Icone, I } from "../../components/icons";
 
 const nomEmploye = (agent, fallback = "Employé") =>
@@ -402,10 +403,8 @@ export default function AgentHistorique() {
                               
                               <td className="px-5 py-4">
                                 {fichierUrl ? (
-                                  <a
-                                    href={fichierUrl}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
+                                  <LienJustificatif
+                                    demandeId={d.id}
                                     className="inline-flex items-center gap-1.5 rounded-lg border border-[#00efff]/60 bg-[#e7ffff] px-2.5 py-1 text-xs font-bold text-[#0097ff] hover:bg-[#0097ff] hover:text-white transition"
                                   >
                                     <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -413,7 +412,7 @@ export default function AgentHistorique() {
                                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                                     </svg>
                                     Voir doc
-                                  </a>
+                                  </LienJustificatif>
                                 ) : (
                                   <span className="text-xs text-slate-400">Aucun fichier</span>
                                 )}

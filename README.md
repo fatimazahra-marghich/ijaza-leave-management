@@ -56,9 +56,10 @@ Les droits sont contrôlés par l'API, et pas seulement masqués dans l'interfac
 * Seul l'administrateur gère les comptes, la structure, les jours fériés et les types de congé. Un utilisateur ne modifie que son nom et son prénom.
 * Seuls le RH général et l'administrateur modifient un solde. Un chef corrige ceux de son service, jamais le sien.
 * Une demande déposée ne se modifie pas et ne se supprime pas : elle s'annule, pour garder l'historique.
+* Un justificatif n'est lisible que par l'agent, son chef et le RH général ou l'administrateur. Il n'a pas d'adresse publique. Fichiers acceptés : PDF, JPG, PNG, WEBP, 5 Mo maximum.
 * Limite de 10 requêtes par minute sur la connexion (par compte et adresse IP) et sur l'assistant (par utilisateur).
 
-Ces règles sont vérifiées par `backend/conges/test_securite.py`.
+Ces règles sont vérifiées par `backend/conges/test_securite.py` et `test_justificatifs.py`.
 
 ---
 

@@ -2,6 +2,7 @@ from rest_framework import serializers
 from datetime import date
 from .models import TypeConge, SoldeConge, JourFerie, DemandeConge, EtapeValidation, CorrectionSolde
 from users.serializers import UtilisateurSerializer
+from .justificatifs import valider_justificatif
 
 
 class TypeCongeSerializer(serializers.ModelSerializer):
@@ -54,6 +55,16 @@ class DemandeCongeSerializer(serializers.ModelSerializer):
             'commentaire_refus', 'necessite_contre_visite', 'est_maladie'
         ]
         read_only_fields = ['utilisateur', 'statut', 'created_at', 'nombre_jours']
+
+    def validate_piece_jointe(self, fichier):
+        return valider_justificatif(fichier) if fichier else fichier
+
+    def to_representation(self, instance):
+        # L'adresse du fichier sur le disque n'est jamais exposée.
+        data = super().to_representation(instance)
+        data['piece_jointe'] = (
+            f'/api/demandes/{instance.pk}/justificatif/' if instance.piece_jointe else None)
+        return data
 
     def get_est_maladie(self, obj):
         if not obj.type_conge:

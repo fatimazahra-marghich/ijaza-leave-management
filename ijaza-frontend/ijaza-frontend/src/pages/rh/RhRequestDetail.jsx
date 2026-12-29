@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import api from "../../api/axios";
 import MainLayout from "../../components/MainLayout";
+import LienJustificatif from "../../components/LienJustificatif";
 import StatutBadge from "../../components/StatutBadge";
 
 function nomComplet(d) {
@@ -186,14 +187,12 @@ export default function RhRequestDetail() {
             </h2>
 
             {demande.piece_jointe ? (
-              <a
-                href={demande.piece_jointe}
-                target="_blank"
-                rel="noreferrer"
+              <LienJustificatif
+                demandeId={demande.id}
                 className="flex items-center gap-2 rounded-xl border border-[#00efff]/50 bg-cyan-50/30 p-3 text-xs font-bold text-[#0097ff] hover:underline"
               >
                 📎 Consulter la pièce jointe / Certificat
-              </a>
+              </LienJustificatif>
             ) : (
               <p className="text-xs italic text-slate-400">Aucune pièce jointe transmise.</p>
             )}

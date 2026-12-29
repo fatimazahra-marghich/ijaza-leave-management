@@ -581,7 +581,18 @@ export default function NewRequest() {
               <input
                 type="file"
                 id="file-input"
-                onChange={(e) => setPieceJointe(e.target.files[0] || null)}
+                accept=".pdf,.jpg,.jpeg,.png,.webp"
+                onChange={(e) => {
+                  const fichier = e.target.files[0] || null;
+                  if (fichier && fichier.size > 5 * 1024 * 1024) {
+                    setErreur("Le fichier ne doit pas dépasser 5 Mo.");
+                    setPieceJointe(null);
+                    e.target.value = "";
+                    return;
+                  }
+                  setErreur("");
+                  setPieceJointe(fichier);
+                }}
                 className="hidden"
               />
               <label htmlFor="file-input" className="block cursor-pointer space-y-2">

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import api from "../../api/axios";
 import MainLayout from "../../components/MainLayout";
+import LienJustificatif from "../../components/LienJustificatif";
 import StatutBadge from "../../components/StatutBadge";
 import { Icone, I } from "../../components/icons";
 
@@ -204,15 +205,13 @@ export default function History() {
                       </td>
                       <td className="px-5 py-3.5">
                         {d.piece_jointe ? (
-                          <a
-                            href={d.piece_jointe}
-                            target="_blank"
-                            rel="noopener noreferrer"
+                          <LienJustificatif
+                            demandeId={d.id}
                             className="inline-flex items-center gap-1 text-xs font-semibold text-[#0097ff] hover:underline"
                           >
                             <Icone d={I.document} className="h-3.5 w-3.5" />
                             Consulter
-                          </a>
+                          </LienJustificatif>
                         ) : (
                           <span className="text-xs text-slate-300">—</span>
                         )}

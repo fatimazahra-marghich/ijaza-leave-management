@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import api from "../../api/axios";
 import MainLayout from "../../components/MainLayout";
+import LienJustificatif from "../../components/LienJustificatif";
 import StatutBadge from "../../components/StatutBadge";
 import { Icone, I } from "../../components/icons";
 
@@ -215,15 +216,13 @@ export default function RequestDetail() {
                       Pièce jointe
                     </dt>
                     <dd>
-                      <a
-                        href={demande.piece_jointe}
-                        target="_blank"
-                        rel="noopener noreferrer"
+                      <LienJustificatif
+                        demandeId={demande.id}
                         className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0097ff] hover:underline"
                       >
                         <Icone d={I.document} className="h-4 w-4" />
                         Consulter le justificatif
-                      </a>
+                      </LienJustificatif>
                     </dd>
                   </div>
                 )}

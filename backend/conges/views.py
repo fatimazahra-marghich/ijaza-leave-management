@@ -7,6 +7,7 @@ from rest_framework.exceptions import MethodNotAllowed, PermissionDenied, Valida
 from rest_framework.response import Response
 from rest_framework_simplejwt.authentication import JWTAuthentication
 from django.db import models, transaction
+from django.http import FileResponse, Http404
 
 from .permissions import (
     IsAdminUserRole, IsRHUserRole, IsAdminOrReadOnly, IsChefRHOrReadOnly, est_chef_rh as a_droits_rh
@@ -17,6 +18,7 @@ from .serializers import (
     JourFerieSerializer, DemandeCongeSerializer, EtapeValidationSerializer,
     CorrectionSoldeSerializer
 )
+from .justificatifs import type_reel
 from .utils import calculer_jours_ouvrables
 
 
@@ -122,6 +124,27 @@ class DemandeCongeViewSet(viewsets.ModelViewSet):
     def destroy(self, request, *args, **kwargs):
         # L'annulation (action « annuler ») garde l'historique et restitue le solde.
         raise MethodNotAllowed(request.method)
+
+    @action(detail=True, methods=['get'])
+    def justificatif(self, request, pk=None):
+        """Envoie le justificatif aux seules personnes qui peuvent voir la demande."""
+        demande = self.get_object()   # 404 si la demande n'est pas visible (voir get_queryset)
+        if not demande.piece_jointe:
+            raise Http404
+        try:
+            fichier = demande.piece_jointe.open('rb')
+        except FileNotFoundError:
+            raise Http404
+        type_mime = type_reel(fichier)
+        reponse = FileResponse(
+            fichier,
+            content_type=type_mime or 'application/octet-stream',
+            as_attachment=type_mime is None,   # type inconnu : jamais affiché dans le navigateur
+            filename=f"justificatif-{demande.id}.{demande.piece_jointe.name.rsplit('.', 1)[-1]}",
+        )
+        reponse['X-Content-Type-Options'] = 'nosniff'
+        reponse['Cache-Control'] = 'private, no-store'
+        return reponse
 
     @action(detail=False, methods=['get'], url_path='mes-demandes')
     def mes_demandes(self, request):
