@@ -369,13 +369,6 @@ export default function DashboardRH() {
         await api.post(`/demandes/${id}/refuser/`, { motif: commentaire, commentaire });
       } else if (action === "ANNULER") {
         await api.post(`/demandes/${id}/annuler/`);
-      } else if (action === "CONTRE_VISITE") {
-        await api.patch(`/demandes/${id}/`, {
-          ordre_contre_visite: true,
-          remarque_rh: commentaire || "Contre-visite médicale ordonnée."
-        }).catch(async () => {
-          await api.post(`/demandes/${id}/valider/`, { contre_visite: true });
-        });
       }
 
       setDemandeRefus(null);
@@ -764,7 +757,7 @@ export default function DashboardRH() {
                           </span>
                         )}
 
-                        {estEnAttente ? (
+                        {estEnAttente && (
                           <div className="flex items-center gap-2 ml-2">
                             <button
                               onClick={() => setDemandeRefus(d)}
@@ -779,15 +772,6 @@ export default function DashboardRH() {
                               Valider (Avis favorable)
                             </button>
                           </div>
-                        ) : (
-                          estLongueDuree && (
-                            <button
-                              onClick={() => traiterAction(d.id, "CONTRE_VISITE")}
-                              className="rounded-xl bg-amber-600 px-3 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-amber-700"
-                            >
-                              Ordonner Contre-Visite
-                            </button>
-                          )
                         )}
                       </div>
                     </div>
